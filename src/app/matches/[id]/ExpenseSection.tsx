@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 import { ExpenseForm } from "@/app/matches/[id]/ExpenseForm";
-import { deleteExpenseAction } from "@/app/actions/matches";
+import { deleteExpenseAction, deleteIncomeAction } from "@/app/actions/matches";
 import { EmptyState } from "@/components/ui/Card";
 import { ConfirmSubmit } from "@/components/ui/Form";
 import { PencilIcon, TrashIcon } from "@/components/ui/Icons";
@@ -15,14 +15,22 @@ export type ExpenseRow = { id: number; category: string; note: string | null; am
 export function ExpenseSection({
   matchId,
   expenses,
+  incomes = [],
   admin,
 }: {
   matchId: number;
   expenses: ExpenseRow[];
+  /** Money received for the match — listed with the expenses, shown in green. */
+  incomes?: ExpenseRow[];
   admin: boolean;
 }) {
   const [editing, setEditing] = useState(false);
   const canEdit = admin && editing;
+
+  const rows = [
+    ...expenses.map((e) => ({ ...e, income: false })),
+    ...incomes.map((e) => ({ ...e, income: true })),
+  ];
 
   return (
     <div className="space-y-3">
@@ -33,13 +41,19 @@ export function ExpenseSection({
             onClick={() => setEditing((v) => !v)}
             className="btn-secondary btn-sm"
           >
-            <PencilIcon width={15} height={15} />
-            {editing ? "Done" : "Edit"}
+            {editing ? (
+              "Done"
+            ) : (
+              <>
+                <PencilIcon width={15} height={15} />
+                Edit
+              </>
+            )}
           </button>
         </div>
       ) : null}
 
-      {expenses.length === 0 ? (
+      {rows.length === 0 ? (
         <EmptyState
           icon="🧾"
           title="No expenses recorded"
@@ -51,11 +65,11 @@ export function ExpenseSection({
         />
       ) : (
         <ul className="list-group">
-          {expenses.map((e) => (
-            <li key={e.id} className="list-row">
+          {rows.map((e) => (
+            <li key={`${e.income ? "i" : "e"}${e.id}`} className="list-row">
               <span
                 className={`h-2.5 w-2.5 shrink-0 rounded-full ${
-                  CATEGORY_COLORS[e.category] ?? "bg-ios-gray"
+                  e.income ? "bg-ios-green" : (CATEGORY_COLORS[e.category] ?? "bg-ios-gray")
                 }`}
                 aria-hidden
               />
@@ -65,18 +79,26 @@ export function ExpenseSection({
                   <span className="block truncate text-[12px] text-label-secondary">{e.note}</span>
                 ) : null}
               </span>
-              <span className="tnum shrink-0 text-[15px] font-semibold">
+              <span
+                className={`tnum shrink-0 text-[15px] font-semibold ${
+                  e.income ? "text-[#248A3D]" : ""
+                }`}
+              >
+                {e.income ? "+ " : ""}
                 {formatMoney(e.amount)}
               </span>
               {canEdit ? (
-                <form action={deleteExpenseAction} className="shrink-0">
+                <form
+                  action={e.income ? deleteIncomeAction : deleteExpenseAction}
+                  className="shrink-0"
+                >
                   <input type="hidden" name="id" value={e.id} />
                   <ConfirmSubmit
-                    message={`Delete the ${e.category} expense of ${formatMoney(e.amount)}?`}
+                    message={`Delete the ${e.category} ${e.income ? "entry" : "expense"} of ${formatMoney(e.amount)}?`}
                     className="btn btn-sm -mr-1.5 px-1.5 text-label-tertiary hover:text-ios-red"
                   >
                     <TrashIcon width={17} height={17} />
-                    <span className="sr-only">Delete expense</span>
+                    <span className="sr-only">Delete {e.income ? "income" : "expense"}</span>
                   </ConfirmSubmit>
                 </form>
               ) : null}

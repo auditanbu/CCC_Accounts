@@ -49,7 +49,9 @@ export default async function DashboardPage() {
           <Money value={summary.teamBalance} tone="ledger" />
         </p>
         <p className="mt-2 text-[13px] text-label-secondary">
-          {formatMoney(summary.totalCollected)} collected − {formatMoney(summary.totalExpenses)}{" "}
+          {formatMoney(summary.totalCollected)} collected
+          {summary.totalIncome > 0 ? ` + ${formatMoney(summary.totalIncome)} income` : ""} −{" "}
+          {formatMoney(summary.totalExpenses)}{" "}
           spent across {summary.matchesPlayed} match{summary.matchesPlayed === 1 ? "" : "es"}
         </p>
       </section>

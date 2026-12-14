@@ -6,18 +6,23 @@ import { addExpenseAction } from "@/app/actions/matches";
 import { idleState } from "@/app/actions/types";
 import { Field, FormMessage, SubmitButton } from "@/components/ui/Form";
 import { PlusIcon } from "@/components/ui/Icons";
-import { EXPENSE_CATEGORIES } from "@/lib/constants";
+import { EXPENSE_CATEGORIES, INCOME_CATEGORY } from "@/lib/constants";
+
+/** Expense buckets, then "Income" last — money in is rare, so it rides along
+ * in the same form rather than getting a section of its own. */
+const CATEGORIES = [...EXPENSE_CATEGORIES, INCOME_CATEGORY] as const;
 
 export function ExpenseForm({ matchId }: { matchId: number }) {
   const [state, action] = useActionState(addExpenseAction, idleState);
-  const [category, setCategory] = useState<string>(EXPENSE_CATEGORIES[0]);
+  const [category, setCategory] = useState<string>(CATEGORIES[0]);
   const formRef = useRef<HTMLFormElement>(null);
+  const isIncome = category === INCOME_CATEGORY;
 
   // Clear the row after a successful add so the next one can be typed straight in.
   useEffect(() => {
     if (state.ok) {
       formRef.current?.reset();
-      setCategory(EXPENSE_CATEGORIES[0]);
+      setCategory(CATEGORIES[0]);
     }
   }, [state]);
 
@@ -36,7 +41,7 @@ export function ExpenseForm({ matchId }: { matchId: number }) {
             onChange={(e) => setCategory(e.target.value)}
             className="select"
           >
-            {EXPENSE_CATEGORIES.map((c) => (
+            {CATEGORIES.map((c) => (
               <option key={c} value={c}>
                 {c}
               </option>
@@ -80,13 +85,18 @@ export function ExpenseForm({ matchId }: { matchId: number }) {
         <input type="hidden" name="customCategory" value="" />
       )}
 
-      <Field label="Note" htmlFor="note" error={err.note} hint="Optional.">
+      <Field
+        label="Note"
+        htmlFor="note"
+        error={err.note}
+        hint={isIncome ? "Money received — adds to the match balance. Optional." : "Optional."}
+      >
         <input
           id="note"
           name="note"
           type="text"
           maxLength={200}
-          placeholder="Who paid, receipt no., etc."
+          placeholder={isIncome ? "e.g. Prize money, from whom" : "Who paid, receipt no., etc."}
           className="input"
         />
       </Field>
@@ -95,7 +105,7 @@ export function ExpenseForm({ matchId }: { matchId: number }) {
 
       <SubmitButton className="btn-primary w-full sm:w-auto">
         <PlusIcon width={17} height={17} strokeWidth={2.2} />
-        Add expense
+        {isIncome ? "Add income" : "Add expense"}
       </SubmitButton>
     </form>
   );

@@ -35,6 +35,10 @@ export const EXPENSE_CATEGORIES = [
 
 export type ExpenseCategory = (typeof EXPENSE_CATEGORIES)[number];
 
+/** Expense-form category for money received rather than spent. Picking it
+ * stores the line as match income, which adds to the balance. */
+export const INCOME_CATEGORY = "Income";
+
 /** The category that counts against a tournament's total entry fee. */
 export const TOURNAMENT_FEE_CATEGORY = "Tournament fee";
 
@@ -54,4 +58,5 @@ export const CATEGORY_COLORS: Record<string, string> = {
   "Umpire Fee": "bg-ios-blue",
   MoM: "bg-ios-yellow",
   Others: "bg-ios-gray",
+  Income: "bg-ios-green",
 };
