@@ -1,0 +1,93 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#000;color:#fff;font-family:-apple-system,"SF Pro Text","Inter","Segoe UI",Roboto,sans-serif;width:390px;height:844px;overflow:hidden;position:relative;font-size:15px}
+.hdr{display:flex;align-items:center;gap:10px;padding:14px 16px;background:#121214;border-bottom:1px solid #2c2c2e}
+.logo{width:34px;height:34px;border-radius:9px;background:radial-gradient(circle,#555,#111);font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;color:#ddd}
+.hdr h1{font-size:17px;font-weight:600;flex:1}
+.ib{width:34px;height:30px;border-radius:9px;background:#1c1c1e}
+.top{display:flex;gap:8px;padding:10px 16px 8px;align-items:center}
+.seg{flex:1;display:flex;background:#1c1c1e;border-radius:11px;padding:3px}
+.seg div{flex:1;text-align:center;padding:7px 0;border-radius:9px;font-weight:600;font-size:14px;color:#8e8e93}
+.seg .on{background:#2c2c2e;color:#fff}
+.btn{background:#1c1c1e;border-radius:10px;padding:8px 14px;font-weight:600;font-size:14px}
+.blue{color:#0a84ff}.green{color:#30d158}.orange{color:#ff9f0a}.teal{color:#64d2ff}.muted{color:#8e8e93}.red{color:#ff453a}
+.card{background:#1c1c1e;border-radius:14px;margin:0 16px}
+.tabs{position:absolute;bottom:0;left:0;right:0;height:74px;background:#121214;border-top:1px solid #2c2c2e;display:flex;justify-content:space-around;padding-top:10px;font-size:11px;color:#8e8e93}
+.tabs div{text-align:center}.tabs .ic{width:22px;height:22px;border:2px solid currentColor;border-radius:6px;margin:0 auto 4px}
+.tabs .act{color:#0a84ff}
+.tnum{font-variant-numeric:tabular-nums}
+.jer{width:28px;text-align:center;color:#0a84ff;font-weight:600;font-size:14px}
+.row{display:flex;align-items:center;gap:10px;padding:9px 12px;border-bottom:1px solid #2c2c2e}
+.row:last-child{border-bottom:0}
+.nm{flex:1;min-width:0}.nm b{display:block;font-weight:500;font-size:15px}.nm small{display:block;font-size:12px;margin-top:1px}
+.chip{border-radius:9px;padding:6px 10px;font-size:13px;font-weight:600;text-align:center}
+.c-pend{background:#2c2c2e;color:#8e8e93}.c-upi{background:rgba(10,132,255,.18);color:#0a84ff}.c-cash{background:rgba(100,210,255,.15);color:#64d2ff}.c-ok{background:rgba(48,209,88,.16);color:#30d158}.c-free{background:#2c2c2e;color:#aeaeb2}
+.sum{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;padding:10px 0}
+.sum p{font-size:10px;font-weight:700;color:#8e8e93;letter-spacing:.4px}.sum h3{font-size:17px;margin-top:2px}
+.bar{height:6px;background:#2c2c2e;border-radius:3px;margin:0 14px 10px;overflow:hidden}.bar i{display:block;height:100%;background:#30d158}
+.lbl{font-size:12px;font-weight:700;color:#8e8e93;letter-spacing:.5px;padding:12px 28px 6px}
+.dim{position:absolute;inset:0;background:rgba(0,0,0,.55)}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#1c1c1e;border-radius:18px 18px 0 0;padding:10px 16px 26px}
+.grab{width:38px;height:5px;border-radius:3px;background:#48484a;margin:0 auto 12px}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th{font-size:10px;color:#8e8e93;font-weight:700;text-align:right;padding:8px 3px;border-bottom:1px solid #38383a;letter-spacing:.3px}
+td{padding:9px 3px;border-bottom:1px solid #2c2c2e;text-align:right}
+th:nth-child(1),td:nth-child(1){text-align:center;width:28px}th:nth-child(2),td:nth-child(2){text-align:left}
+.cell{background:#2c2c2e;border-radius:6px;padding:3px 6px;display:inline-block;min-width:34px}
+.tag{position:absolute;top:8px;right:8px;background:#ff9f0a;color:#000;font-weight:800;font-size:12px;padding:3px 8px;border-radius:6px;z-index:9}
+</style></head><body>
+<div class="hdr"><div class="logo">ESK</div><h1>Eleven Super Kings</h1><div class="ib"></div><div class="ib"></div></div>
+<div id="app"></div>
+<div class="tabs"><div><div class="ic"></div>Home</div><div class="act"><div class="ic"></div>Matches</div><div><div class="ic"></div>Players</div><div><div class="ic"></div>Cups</div></div>
+<script>
+const P=[
+{n:"Anbu",j:7,due:200,paid:0,m:"",bal:-100},
+{n:"Elango",j:2,due:200,paid:0,m:"",bal:200},
+{n:"Gandhi",j:17,due:200,paid:400,m:"UPI",bal:0,prev:200},
+{n:"Karthik",j:83,due:200,paid:0,m:"",bal:200},
+{n:"Madhavaraj",j:8,due:200,paid:200,m:"UPI",bal:0},
+{n:"Mohan",j:11,due:200,paid:0,m:"",bal:200},
+{n:"Prabhu",j:5,due:200,paid:200,m:"CASH",bal:0},
+{n:"Rajesh",j:21,due:0,paid:0,m:"",bal:0,free:1},
+{n:"Senthil",j:9,due:200,paid:100,m:"CASH",bal:100},
+{n:"Suresh",j:14,due:200,paid:0,m:"",bal:200},
+{n:"Vijay",j:10,due:200,paid:200,m:"UPI",bal:0}];
+const r=x=>"₹"+x.toLocaleString("en-IN");
+const balTxt=p=>p.bal<0?`<small class="green">${r(-p.bal)} credit</small>`:p.bal>0?`<small class="orange">${r(p.bal)} to pay</small>`:`<small class="green">Settled</small>`;
+const topBar=(btn="Done")=>`<div class="top"><div class="seg"><div>Squad</div><div class="on">Collection</div></div><div class="btn">${btn}</div></div>`;
+const coll=P.reduce((a,p)=>a+p.paid,0),dueT=P.reduce((a,p)=>a+p.due,0),pend=P.reduce((a,p)=>a+Math.max(p.bal,0),0);
+const paidN=P.filter(p=>p.free||p.bal<=0&&p.paid>0).length;
+const summary=`<div class="card"><div class="sum"><div><p>PLAYING</p><h3>11</h3></div><div><p>COLLECTED</p><h3 class="tnum">${r(coll)}</h3></div><div><p>PENDING</p><h3 class="orange tnum">${r(pend)}</h3></div></div><div class="bar"><i style="width:${Math.round(coll/(coll+pend)*100)}%"></i></div></div>`;
+const opt=new URLSearchParams(location.search).get("o");
+let h="";
+if(opt==="1"){ // one-line rows + tap chip
+ h=topBar()+summary+`<div style="display:flex;gap:6px;padding:10px 16px 8px"><div class="chip c-upi">All 11</div><div class="chip c-pend">Pending 5</div><div class="chip c-pend">Paid 6</div><div style="flex:1"></div><div class="chip c-ok">✓ All paid ₹200</div></div><div class="card">`+
+ P.map(p=>{let chip=p.free?`<div class="chip c-free" style="width:92px">No fee</div>`:p.paid==0?`<div class="chip c-pend" style="width:92px;border:1px dashed #555">Tap ₹${p.due}</div>`:`<div class="chip ${p.m=="CASH"?"c-cash":"c-upi"}" style="width:92px">${r(p.paid)} ${p.m=="CASH"?"Cash":"UPI"}</div>`;
+ return `<div class="row"><div class="jer">${p.j}</div><div class="nm"><b>${p.n}</b>${p.free?'<small class="muted">Free this match</small>':balTxt(p)}</div><div class="muted" style="font-size:20px;padding:0 4px">⋯</div>${chip}</div>`}).join("")+`</div>`;
+}
+if(opt==="2"){ // pending / paid sections with quick buttons
+ const pd=P.filter(p=>!p.free&&p.bal>0), done=P.filter(p=>!pd.includes(p));
+ h=topBar()+summary+`<div class="lbl">TO COLLECT · ${pd.length}</div><div class="card">`+
+ pd.map(p=>`<div class="row" style="flex-wrap:wrap;row-gap:7px"><div class="jer">${p.j}</div><div class="nm"><b>${p.n}</b>${p.bal<0?`<small class="green">${r(-p.bal)} credit · needs ₹100 today</small>`:`<small class="orange">${r(p.bal)} to pay${p.paid?` · got ${r(p.paid)} cash`:''}</small>`}</div>
+ <div class="chip c-upi" style="padding:7px 12px">UPI ₹${Math.max(p.bal,100)}</div><div class="chip c-cash" style="padding:7px 12px">Cash</div><div class="chip c-pend" style="padding:7px 10px">✎</div></div>`).join("")+`</div>
+ <div class="lbl">PAID · ${done.length} <span style="float:right" class="blue">Show ▸</span></div><div class="card"><div class="row"><div class="nm muted" style="font-size:13px">${done.map(p=>p.n).join(", ")}</div></div></div>`;
+}
+if(opt==="3"){ // clean list + bottom sheet
+ h=topBar()+summary+`<div style="height:10px"></div><div class="card">`+
+ P.slice(0,9).map(p=>`<div class="row"><div class="jer">${p.j}</div><div class="nm"><b>${p.n}</b>${p.free?'<small class="muted">No fee</small>':balTxt(p)}</div><div class="tnum" style="font-weight:600">${p.paid?r(p.paid):'—'}</div><div class="chip ${p.free?'c-free':p.paid==0?'c-pend':p.m=='CASH'?'c-cash':'c-upi'}" style="width:66px">${p.free?'Free':p.paid==0?'Pending':p.m=='CASH'?'Cash':'UPI'}</div><span class="muted">›</span></div>`).join("")+`</div>
+ <div class="dim"></div><div class="sheet"><div class="grab"></div>
+ <div style="display:flex;align-items:center;gap:10px;margin-bottom:4px"><div class="jer" style="font-size:18px">83</div><div style="flex:1"><b style="font-size:18px">Karthik</b><div class="orange" style="font-size:13px">Old balance ₹0 · Today's fee ₹200</div></div><div class="muted">✕</div></div>
+ <div style="text-align:center;font-size:44px;font-weight:700;margin:14px 0 4px" class="tnum">₹200</div><div class="muted" style="text-align:center;font-size:13px;margin-bottom:14px">Amount received</div>
+ <div style="display:flex;gap:8px;margin-bottom:12px"><div class="chip c-ok" style="flex:1">Full ₹200</div><div class="chip c-pend" style="flex:1">₹100</div><div class="chip c-pend" style="flex:1">₹400</div><div class="chip c-pend" style="flex:1">Other</div></div>
+ <div class="seg" style="margin-bottom:12px"><div class="on">UPI</div><div>Cash</div><div>Not paid</div></div>
+ <div style="display:flex;gap:8px;margin-bottom:14px"><div class="chip c-pend" style="flex:1;text-align:left">Fee today  <span style="float:right;color:#fff">₹200 ✎</span></div><div class="chip c-free">No fee</div></div>
+ <div style="background:#0a84ff;border-radius:12px;padding:14px;text-align:center;font-weight:700">Save & next player →</div></div>`;
+}
+if(opt==="4"){ // excel grid
+ h=topBar()+`<div class="card" style="padding:4px 6px"><table><tr><th>#</th><th style="text-align:left">PLAYER</th><th>OLD BAL</th><th>FEE</th><th>PAID</th><th>MODE</th><th>BAL</th></tr>`+
+ P.map(p=>{const old=p.bal+p.paid-p.due;return `<tr><td class="blue">${p.j}</td><td>${p.n}</td><td class="tnum ${old<0?'green':old>0?'orange':'muted'}">${old<0?'-'+(-old):old}</td><td class="tnum">${p.free?'<span class="muted">Free</span>':`<span class="cell">${p.due}</span>`}</td><td class="tnum"><span class="cell" style="${p.paid?'':'color:#636366'}">${p.paid||0}</span></td><td>${p.paid?`<span class="${p.m=='CASH'?'teal':'blue'}">${p.m=='CASH'?'Cash':'UPI'}</span>`:'<span class="muted">—</span>'}</td><td class="tnum ${p.bal>0?'orange':p.bal<0?'green':'muted'}" style="font-weight:600">${p.bal}</td></tr>`}).join("")+
+ `<tr style="font-weight:700"><td></td><td>TOTAL</td><td class="tnum">${P.reduce((a,p)=>a+p.bal+p.paid-p.due,0)}</td><td class="tnum">${dueT}</td><td class="tnum">${coll}</td><td></td><td class="tnum orange">${P.reduce((a,p)=>a+p.bal,0)}</td></tr></table></div>
+ <div style="display:flex;gap:8px;padding:12px 16px"><div class="chip c-upi" style="flex:1">Share pending list</div><div class="chip c-ok" style="flex:1">Export to Excel</div></div>`;
+}
+document.getElementById("app").innerHTML=h;
+</script></body></html>
