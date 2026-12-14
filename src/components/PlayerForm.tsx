@@ -201,8 +201,9 @@ export function NewPlayerButton({
     defaultMatchFee: number;
   }) => void;
   suggestedJersey?: number;
-  /** "row" renders as a list row (e.g. appended after the last player) instead of a pill button. */
-  variant?: "button" | "row";
+  /** "row" renders as a list row (e.g. appended after the last player), "tile"
+   * as a square in the squad picker's grid, instead of a pill button. */
+  variant?: "button" | "row" | "tile";
 }) {
   const [state, action] = useActionState(createPlayerAction, idleState);
   const [open, setOpen] = useState(false);
@@ -223,7 +224,18 @@ export function NewPlayerButton({
 
   return (
     <>
-      {variant === "row" ? (
+      {variant === "tile" ? (
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className="flex min-w-0 flex-col items-center rounded-2xl border-2 border-dashed border-ios-blue/40 px-1 pb-2 pt-2.5 text-ios-blue active:scale-[0.97]"
+        >
+          <span className="mb-1.5 grid h-11 w-11 place-items-center rounded-full bg-ios-blue/10">
+            <PlusIcon width={20} height={20} strokeWidth={2.2} />
+          </span>
+          <span className="block w-full truncate text-center text-[12.5px] font-semibold">Add player</span>
+        </button>
+      ) : variant === "row" ? (
         <button
           type="button"
           onClick={() => setOpen(true)}

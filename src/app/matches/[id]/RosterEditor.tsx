@@ -5,7 +5,7 @@ import { Fragment, useActionState, useEffect, useMemo, useState } from "react";
 import { saveRosterAction } from "@/app/actions/matches";
 import { idleState } from "@/app/actions/types";
 import { CollectionEditor } from "./CollectionEditor";
-import { NewPlayerButton } from "@/components/PlayerForm";
+import { SquadPicker } from "./SquadPicker";
 import { FormMessage, SubmitButton } from "@/components/ui/Form";
 import { PencilIcon } from "@/components/ui/Icons";
 import { avatarLabel, formatDateSlash, formatMoney, round2 } from "@/lib/format";
@@ -42,11 +42,6 @@ function toDraft(row: RosterRow): Draft {
     mode: row.paymentMode ?? "",
   };
 }
-
-const num = (v: string) => {
-  const n = Number(v);
-  return Number.isFinite(n) ? n : 0;
-};
 
 const byName = (a: RosterRow, b: RosterRow) => a.name.localeCompare(b.name);
 
@@ -201,25 +196,6 @@ export function RosterEditor({
     }));
   }
 
-  const totals = useMemo(() => {
-    let payable = 0;
-    let collected = 0;
-    let playing = 0;
-    for (const r of allRows) {
-      const d = drafts[r.playerId]!;
-      if (!d.present) continue;
-      playing += 1;
-      payable += d.payable === "" ? r.defaultMatchFee : num(d.payable);
-      collected += num(d.collected);
-    }
-    return {
-      payable: round2(payable),
-      collected: round2(collected),
-      pending: round2(payable - collected),
-      playing,
-    };
-  }, [drafts, allRows]);
-
   // Squad step: whoever played last time surfaces first, so re-picking the
   // same XI is fast; everyone else follows, alphabetically.
   const attendanceOrder = useMemo(() => {
@@ -355,59 +331,15 @@ export function RosterEditor({
             )}
           </div>
         ) : (
-          <div className="space-y-3">
-            <ul className="list-group">
-              {[...attendanceOrder.last, ...attendanceOrder.rest].map((row, i) => {
-                const d = drafts[row.playerId]!;
-                // Group headings: last match's XI first, then everyone else.
-                const heading =
-                  attendanceOrder.last.length === 0
-                    ? null
-                    : i === 0
-                      ? `Played last match${lastMatchLabel ? ` · ${lastMatchLabel}` : ""}`
-                      : i === attendanceOrder.last.length
-                        ? "Other players"
-                        : null;
-                return (
-                  <Fragment key={row.playerId}>
-                  {heading ? (
-                    <li className="bg-black/[0.03] px-4 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-label-secondary">
-                      {heading}
-                    </li>
-                  ) : null}
-                  <li className="px-4 py-3">
-                    <label className="flex cursor-pointer items-center gap-3">
-                      <input
-                        type="checkbox"
-                        checked={d.present}
-                        onChange={(e) => togglePresent(row, e.target.checked)}
-                        className="h-[22px] w-[22px] shrink-0 cursor-pointer rounded-md border-black/15 text-ios-blue accent-ios-blue focus:ring-ios-blue"
-                      />
-                      <Avatar name={row.name} jerseyNumber={row.jerseyNumber} active={d.present} />
-                      <span className="min-w-0 flex-1">
-                        <span
-                          className={`block truncate text-[15px] font-medium ${
-                            d.present ? "" : "text-label-secondary"
-                          }`}
-                        >
-                          {row.name}
-                        </span>
-                        {row.jerseyNumber !== null ? (
-                          <span className="block text-[12px] text-label-secondary">
-                            #{row.jerseyNumber}
-                          </span>
-                        ) : null}
-                      </span>
-                    </label>
-                  </li>
-                  </Fragment>
-                );
-              })}
-              <li className="px-4 py-3">
-                <NewPlayerButton onCreated={handleNewPlayer} suggestedJersey={nextJersey} variant="row" />
-              </li>
-            </ul>
-          </div>
+          <SquadPicker
+            last={attendanceOrder.last}
+            rest={attendanceOrder.rest}
+            isPresent={(id) => drafts[id]!.present}
+            onToggle={togglePresent}
+            lastMatchLabel={lastMatchLabel}
+            onNewPlayer={handleNewPlayer}
+            suggestedJersey={nextJersey}
+          />
         )
       ) : !collectionEditing ? (
         <div className="space-y-3">
@@ -461,34 +393,21 @@ export function RosterEditor({
 
       {editingSomething ? (
         <>
-          {activeTab === "squad" ? (
-          <div className="card grid grid-cols-3 divide-x divide-separator/70">
-            <div className="px-2 py-3 text-center">
-              <p className="text-[11px] font-semibold uppercase text-label-secondary">Playing</p>
-              <p className="tnum mt-0.5 text-[16px] font-bold">{totals.playing}</p>
-            </div>
-            <div className="px-2 py-3 text-center">
-              <p className="text-[11px] font-semibold uppercase text-label-secondary">Collected</p>
-              <p className="tnum mt-0.5 text-[16px] font-bold">{formatMoney(totals.collected)}</p>
-            </div>
-            <div className="px-2 py-3 text-center">
-              <p className="text-[11px] font-semibold uppercase text-label-secondary">Pending</p>
-              <p
-                className={`tnum mt-0.5 text-[16px] font-bold ${
-                  totals.pending > 0 ? "text-ios-orange" : "text-ios-green"
-                }`}
-              >
-                {formatMoney(totals.pending)}
-              </p>
-            </div>
-          </div>
-          ) : null}
-
           <FormMessage state={state} />
 
-          <SubmitButton className="btn-primary w-full">
-            {activeTab === "collection" ? "Save collection" : "Save squad"}
-          </SubmitButton>
+          {/* Squad: kept in view above the tab bar, so saving never needs a
+              scroll past the whole grid. */}
+          <div
+            className={
+              activeTab === "squad"
+                ? "sticky bottom-[calc(4rem+var(--safe-bottom))] z-30 sm:bottom-4"
+                : undefined
+            }
+          >
+            <SubmitButton className="btn-primary w-full shadow-float">
+              {activeTab === "collection" ? "Save collection" : "Save squad"}
+            </SubmitButton>
+          </div>
         </>
       ) : null}
     </form>
