@@ -4,6 +4,7 @@ import { Fragment, useActionState, useEffect, useMemo, useState } from "react";
 
 import { saveRosterAction } from "@/app/actions/matches";
 import { idleState } from "@/app/actions/types";
+import { CollectionEditor } from "./CollectionEditor";
 import { NewPlayerButton } from "@/components/PlayerForm";
 import { FormMessage, SubmitButton } from "@/components/ui/Form";
 import { PencilIcon } from "@/components/ui/Icons";
@@ -169,14 +170,6 @@ export function RosterEditor({
           }
         : { present: false, payable: "", collected: "", mode: "" },
     );
-  }
-
-  /** UPI <-> Cash only — "not recorded" is implied whenever nothing's collected. */
-  function toggleMode(playerId: number) {
-    setDrafts((prev) => {
-      const d = prev[playerId]!;
-      return { ...prev, [playerId]: { ...d, mode: d.mode === "CASH" ? "UPI" : "CASH" } };
-    });
   }
 
   function handleNewPlayer(p: {
@@ -458,128 +451,17 @@ export function RosterEditor({
             </ul>
           )}
         </div>
+      ) : collectionOrder.length === 0 ? (
+        <p className="rounded-xl bg-black/[0.04] px-3.5 py-2.5 text-[13px] text-label-secondary">
+          No players marked present yet — switch to Squad and select the XI first.
+        </p>
       ) : (
-        <div className="space-y-3">
-          {collectionOrder.length === 0 ? (
-            <p className="rounded-xl bg-black/[0.04] px-3.5 py-2.5 text-[13px] text-label-secondary">
-              No players marked present yet — switch to Squad and select the XI first.
-            </p>
-          ) : (
-            <ul className="list-group">
-              {collectionOrder.map((row) => {
-                const d = drafts[row.playerId]!;
-                const pending = d.collected === "" || num(d.collected) <= 0;
-                const modeLabel = pending ? "Pending" : d.mode === "CASH" ? "Cash" : "UPI";
-                // Saved balance, moved by whatever is being typed in right now
-                // so the figure reflects this entry before it's saved.
-                const due = d.payable === "" ? row.defaultMatchFee : num(d.payable);
-                const dueChanged = due !== row.defaultMatchFee;
-                const outstanding = round2(
-                  row.outstanding +
-                    ((d.present ? due : 0) - (row.isPresent ? row.payableAmount : 0)) -
-                    (num(d.collected) - row.collectedAmount),
-                );
-                return (
-                  <li key={row.playerId} className="px-4 py-2.5">
-                    <div className="flex items-center gap-2.5">
-                      <Avatar name={row.name} jerseyNumber={row.jerseyNumber} active />
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[15px] font-medium">{row.name}</span>
-                        <span
-                          className={`tnum block text-[12px] ${
-                            outstanding > 0 ? "text-ios-orange" : "text-[#248A3D]"
-                          }`}
-                        >
-                          {outstanding < 0
-                            ? `${formatMoney(-outstanding)} credit`
-                            : `${formatMoney(outstanding)} outstanding`}
-                        </span>
-                      </span>
-                      <input
-                        type="number"
-                        inputMode="decimal"
-                        min={0}
-                        step="1"
-                        placeholder="0"
-                        aria-label={`Collected from ${row.name}`}
-                        value={d.collected}
-                        onChange={(e) => {
-                          const collected = e.target.value;
-                          // Suggest UPI the moment an amount is entered, but only
-                          // if no mode has been picked yet — don't clobber Cash.
-                          const mode = d.mode === "" && num(collected) > 0 ? "UPI" : d.mode;
-                          update(row.playerId, { collected, mode });
-                        }}
-                        className="input w-[4.75rem] shrink-0 px-2 py-1.5 text-right text-[16px] tnum"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => toggleMode(row.playerId)}
-                        className={`btn btn-sm w-[70px] shrink-0 ${
-                          pending
-                            ? "bg-black/[0.05] text-label-tertiary"
-                            : d.mode === "CASH"
-                              ? "bg-ios-teal/12 text-ios-teal"
-                              : "bg-ios-blue/12 text-ios-blue"
-                        }`}
-                      >
-                        {modeLabel}
-                      </button>
-                    </div>
-                    {/* Due for this match — defaults to the player's fee, but can be
-                        lowered (didn't bat or bowl) or raised (paying for a friend). */}
-                    <div className="mt-1.5 flex items-center gap-2 pl-[46px]">
-                      <label
-                        htmlFor={`due-${row.playerId}`}
-                        className="shrink-0 whitespace-nowrap text-[12px] font-medium text-label-secondary"
-                      >
-                        Due ₹
-                      </label>
-                      <input
-                        id={`due-${row.playerId}`}
-                        type="number"
-                        inputMode="decimal"
-                        min={0}
-                        step="1"
-                        placeholder={String(row.defaultMatchFee)}
-                        aria-label={`Due from ${row.name}`}
-                        value={d.payable}
-                        onChange={(e) => update(row.playerId, { payable: e.target.value })}
-                        className={`input w-[4.25rem] shrink-0 px-2 py-1 text-right text-[14px] tnum ${
-                          dueChanged ? "text-ios-indigo" : ""
-                        }`}
-                      />
-                      {due !== 0 ? (
-                        <button
-                          type="button"
-                          onClick={() => update(row.playerId, { payable: "0" })}
-                          className="btn btn-sm shrink-0 whitespace-nowrap bg-black/[0.05] px-2.5 text-[12px] text-label-secondary"
-                        >
-                          No fee
-                        </button>
-                      ) : null}
-                      {dueChanged ? (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            update(row.playerId, { payable: String(row.defaultMatchFee) })
-                          }
-                          className="btn btn-sm shrink-0 whitespace-nowrap px-1.5 text-[12px] text-ios-blue"
-                        >
-                          Reset
-                        </button>
-                      ) : null}
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </div>
+        <CollectionEditor rows={collectionOrder} drafts={drafts} update={update} />
       )}
 
       {editingSomething ? (
         <>
+          {activeTab === "squad" ? (
           <div className="card grid grid-cols-3 divide-x divide-separator/70">
             <div className="px-2 py-3 text-center">
               <p className="text-[11px] font-semibold uppercase text-label-secondary">Playing</p>
@@ -600,6 +482,7 @@ export function RosterEditor({
               </p>
             </div>
           </div>
+          ) : null}
 
           <FormMessage state={state} />
 
