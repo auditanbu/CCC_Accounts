@@ -9,6 +9,7 @@ import { requireAdmin } from "@/lib/session";
 import { EXPENSE_CATEGORIES, INCOME_CATEGORY, OVERS_OPTIONS } from "@/lib/constants";
 import { round2 } from "@/lib/format";
 import { type ActionState, runAction } from "@/app/actions/types";
+import { getPlayerPendings } from "@/lib/queries";
 
 /* ------------------------------------------------------------------ */
 /* Match CRUD                                                          */
@@ -136,6 +137,12 @@ function parseMatch(formData: FormData) {
   });
 }
 
+/** Closed matches are read-only; every write path calls this first. */
+async function assertMatchOpen(matchId: number) {
+  const m = await prisma.match.findUnique({ where: { id: matchId }, select: { closedAt: true } });
+  if (m?.closedAt) throw new Error("This match is closed. Reopen it to make changes.");
+}
+
 function revalidateMatch(id?: number) {
   revalidatePath("/");
   revalidatePath("/matches");
@@ -173,6 +180,7 @@ export async function updateMatchAction(
   const state = await runAction(async () => {
     await requireAdmin();
     id = z.coerce.number().int().parse(formData.get("id"));
+    await assertMatchOpen(id);
     const data = parseMatch(formData);
     await prisma.match.update({ where: { id }, data });
     revalidateMatch(id);
@@ -186,6 +194,7 @@ export async function updateMatchAction(
 export async function deleteMatchAction(formData: FormData): Promise<void> {
   await requireAdmin();
   const id = z.coerce.number().int().parse(formData.get("id"));
+  await assertMatchOpen(id);
   // Roster rows and expenses cascade with the match (see schema).
   await prisma.match.delete({ where: { id } });
   revalidateMatch(id);
@@ -222,6 +231,7 @@ export async function saveRosterAction(
     await requireAdmin();
 
     const matchId = z.coerce.number().int().parse(formData.get("matchId"));
+    await assertMatchOpen(matchId);
     const candidateIds = formData
       .getAll("player")
       .map((v) => Number(v))
@@ -312,6 +322,7 @@ export async function saveCollectionEntryAction(input: {
   return runAction(async () => {
     await requireAdmin();
     const matchId = z.number().int().parse(input.matchId);
+    await assertMatchOpen(matchId);
     const playerId = z.number().int().parse(input.playerId);
 
     const player = await prisma.player.findUnique({ where: { id: playerId } });
@@ -402,6 +413,7 @@ export async function addExpenseAction(
   return runAction(async () => {
     await requireAdmin();
     const data = expenseSchema.parse(readMoneyLine(formData));
+    await assertMatchOpen(data.matchId);
 
     // "Income" sits at the end of the expense dropdown; it's money in, so it
     // goes to the income table and adds to the balance instead.
@@ -424,6 +436,8 @@ export async function addExpenseAction(
 export async function deleteExpenseAction(formData: FormData): Promise<void> {
   await requireAdmin();
   const id = z.coerce.number().int().parse(formData.get("id"));
+  const existing = await prisma.matchExpense.findUnique({ where: { id }, select: { matchId: true } });
+  if (existing) await assertMatchOpen(existing.matchId);
   const expense = await prisma.matchExpense.delete({ where: { id } });
   revalidateMatch(expense.matchId);
 }
@@ -435,6 +449,43 @@ export async function deleteExpenseAction(formData: FormData): Promise<void> {
 export async function deleteIncomeAction(formData: FormData): Promise<void> {
   await requireAdmin();
   const id = z.coerce.number().int().parse(formData.get("id"));
+  const existing = await prisma.matchIncome.findUnique({ where: { id }, select: { matchId: true } });
+  if (existing) await assertMatchOpen(existing.matchId);
   const income = await prisma.matchIncome.delete({ where: { id } });
   revalidateMatch(income.matchId);
+}
+
+/* ------------------------------------------------------------------ */
+/* Close / reopen                                                      */
+/* ------------------------------------------------------------------ */
+
+/** Locks a settled match: nobody playing may still owe money. */
+export async function closeMatchAction(matchId: number): Promise<ActionState> {
+  return runAction(async () => {
+    await requireAdmin();
+    const id = z.number().int().parse(matchId);
+    const playing = await prisma.matchPlayer.findMany({
+      where: { matchId: id, isPresent: true },
+      select: { playerId: true },
+    });
+    if (playing.length === 0) return { ok: false, error: "Pick the squad before closing." };
+    const ids = new Set(playing.map((p) => p.playerId));
+    const owing = (await getPlayerPendings()).filter((p) => ids.has(p.id) && p.pending > 0);
+    if (owing.length > 0) {
+      return { ok: false, error: `${owing.length} player(s) still owe money — collect it first.` };
+    }
+    await prisma.match.update({ where: { id }, data: { closedAt: new Date() } });
+    revalidateMatch(id);
+    return { ok: true, message: "Match closed." };
+  });
+}
+
+export async function reopenMatchAction(matchId: number): Promise<ActionState> {
+  return runAction(async () => {
+    await requireAdmin();
+    const id = z.number().int().parse(matchId);
+    await prisma.match.update({ where: { id }, data: { closedAt: null } });
+    revalidateMatch(id);
+    return { ok: true, message: "Match reopened." };
+  });
 }

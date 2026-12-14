@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { ExpenseSection } from "@/app/matches/[id]/ExpenseSection";
+import { CloseMatch } from "@/app/matches/[id]/CloseMatch";
 import { MatchSteps, PendingLine } from "@/app/matches/[id]/MatchNav";
 import { RosterEditor, type RosterRow } from "@/app/matches/[id]/RosterEditor";
 import { MatchTypeBadge, ResultBadge } from "@/components/MatchCard";
@@ -100,6 +101,9 @@ export default async function MatchDetailPage({
       };
     });
 
+  const closed = match.closedAt !== null;
+  // A closed match is read-only for everyone, admins included.
+  const canEdit = admin && !closed;
   const present = match.players.filter((mp) => mp.isPresent);
 
   // Still to collect: every playing player's running balance, the same basis
@@ -132,7 +136,7 @@ export default async function MatchDetailPage({
 
   return (
     <div className="space-y-7">
-      {admin ? (
+      {canEdit ? (
         <MatchSteps
           squadCount={present.length}
           pendingAmount={pendingAmount}
@@ -165,14 +169,17 @@ export default async function MatchDetailPage({
               <span className="badge bg-black/[0.05] text-label-secondary">
                 {match.overs} overs
               </span>
+              {closed ? <span className="badge bg-ios-orange/12 text-ios-orange">🔒 Closed</span> : null}
               </div>
               {admin ? (
             <div className="flex shrink-0 items-center gap-2">
               <ShareButton text={whatsappText} compact />
-              <Link href={`/matches/${match.id}/edit`} className="btn-secondary btn-sm">
-                <PencilIcon width={15} height={15} />
-                Edit
-              </Link>
+              {canEdit ? (
+                <Link href={`/matches/${match.id}/edit`} className="btn-secondary btn-sm">
+                  <PencilIcon width={15} height={15} />
+                  Edit
+                </Link>
+              ) : null}
             </div>
               ) : null}
             </div>
@@ -297,13 +304,19 @@ export default async function MatchDetailPage({
           </div>
         </div>
         {pendingAmount > 0 ? (
-          <PendingLine amount={pendingAmount} players={owing.length} interactive={admin} />
+          <PendingLine amount={pendingAmount} players={owing.length} interactive={canEdit} />
         ) : null}
       </div>
 
+      {admin && closed ? (
+        <CloseMatch matchId={match.id} closedLabel={formatDateLong(match.closedAt!).split(" ").slice(0, 3).join(" ")} />
+      ) : canEdit && present.length > 0 && owing.length === 0 ? (
+        <CloseMatch matchId={match.id} />
+      ) : null}
+
       {/* Squad */}
-      <Section title={admin ? "Squad" : `Playing XI · ${present.length}`}>
-        {admin ? (
+      <Section title={canEdit ? "Squad" : `Playing XI · ${present.length}`}>
+        {canEdit ? (
           rosterRows.length === 0 ? (
             <EmptyState
               icon="👥"
@@ -389,7 +402,7 @@ export default async function MatchDetailPage({
           matchId={match.id}
           expenses={match.expenses}
           incomes={match.incomes}
-          admin={admin}
+          admin={canEdit}
           lastAmounts={lastAmounts}
         />
       </Section>

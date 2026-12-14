@@ -116,6 +116,8 @@ model Match {
   /// Full scorecard on Cricheroes, for anyone who wants the ball-by-ball detail.
   cricheroesUrl String?
   notes         String?
+  /// Set when the books for this match are locked; null while it is still editable.
+  closedAt      DateTime?
   players       MatchPlayer[]
   expenses      MatchExpense[]
   incomes       MatchIncome[]

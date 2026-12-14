@@ -30,6 +30,7 @@ export default async function EditMatchPage({
     getDistinctOpponentNames(),
   ]);
   if (!match) notFound();
+  if (match.closedAt) redirect(`/matches/${match.id}`);
 
   // Needs the match first: whatever tournament it already sits on stays in the
   // picker even once that tournament is complete.
