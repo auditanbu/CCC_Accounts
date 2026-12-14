@@ -43,7 +43,7 @@ function figuresFor(row: RosterRow, d: CollectionDraft): Figures {
   return { due, owedBefore, collected, balance: round2(owedBefore - collected) };
 }
 
-type Filter = "all" | "pending" | "paid";
+export type Filter = "all" | "pending" | "paid";
 
 /**
  * The Collection tab while editing: one line per player and one tap to
@@ -60,10 +60,13 @@ export function CollectionEditor({
   rows,
   drafts,
   update,
+  requestedFilter = null,
 }: {
   rows: RosterRow[];
   drafts: Record<number, CollectionDraft>;
   update: (playerId: number, patch: Partial<CollectionDraft>) => void;
+  /** Set from outside (the money strip's "still to collect" line) to open on a filter. */
+  requestedFilter?: { value: Filter; n: number } | null;
 }) {
   const [openId, setOpenId] = useState<number | null>(null);
   const [editing, setEditing] = useState<{ id: number; what: "amount" | "fee" } | null>(null);
@@ -104,6 +107,14 @@ export function CollectionEditor({
           ),
     );
   }
+
+  // Opened from outside with a filter already chosen — also runs on mount, so
+  // it works when this editor only appears because the tab was just switched.
+  const requestedN = requestedFilter?.n;
+  useEffect(() => {
+    if (requestedFilter) pickFilter(requestedFilter.value);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [requestedN]);
 
   function markAllPaid() {
     if (unpaid.length === 0) return;

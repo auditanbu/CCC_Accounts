@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { ExpenseSection } from "@/app/matches/[id]/ExpenseSection";
+import { MatchSteps, PendingLine } from "@/app/matches/[id]/MatchNav";
 import { RosterEditor, type RosterRow } from "@/app/matches/[id]/RosterEditor";
 import { MatchTypeBadge, ResultBadge } from "@/components/MatchCard";
 import { ShareButton } from "@/components/ShareButton";
@@ -10,7 +11,7 @@ import { EmptyState, Section } from "@/components/ui/Card";
 import { ChevronLeftIcon, PencilIcon } from "@/components/ui/Icons";
 import { Money } from "@/components/ui/Money";
 import { TEAM_NAME } from "@/lib/constants";
-import { avatarLabel, formatDate, formatDateLong, formatMoney, formatTime } from "@/lib/format";
+import { avatarLabel, formatDate, formatDateLong, formatMoney, formatTime, round2 } from "@/lib/format";
 import { prisma } from "@/lib/prisma";
 import {
   getLastCategoryAmounts,
@@ -100,6 +101,11 @@ export default async function MatchDetailPage({
 
   const present = match.players.filter((mp) => mp.isPresent);
 
+  // Still to collect: every playing player's running balance, the same basis
+  // the Collection tab's Pending filter uses — so this line and that list agree.
+  const owing = rosterRows.filter((r) => r.isPresent && r.outstanding > 0);
+  const pendingAmount = round2(owing.reduce((sum, r) => sum + r.outstanding, 0));
+
   const whatsappText = buildWhatsAppSummary({
     opponentTeam: match.opponentTeam,
     date: match.date,
@@ -125,6 +131,16 @@ export default async function MatchDetailPage({
 
   return (
     <div className="space-y-7">
+      {admin ? (
+        <MatchSteps
+          squadCount={present.length}
+          pendingAmount={pendingAmount}
+          expenseCount={match.expenses.length + match.incomes.length}
+          expenseTotal={totals.expenses}
+          showShare
+        />
+      ) : null}
+
       {/* Header */}
       <div>
         <Link
@@ -220,71 +236,50 @@ export default async function MatchDetailPage({
         ) : null}
       </div>
 
-      {/* Match accounts — formula 3 */}
-      <Section title="Match accounts">
-        <div className="card overflow-hidden">
-          <div className="grid grid-cols-2 divide-x divide-separator/70 border-b border-separator/70">
-            <div className="px-4 py-3.5">
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-label-secondary">
-                Total collection
-              </p>
-              <p className="mt-1 text-[20px] font-bold">
-                <Money value={totals.collection} />
-              </p>
-              <p className="mt-0.5 text-[12px] text-label-secondary">
-                from {totals.presentCount} player{totals.presentCount === 1 ? "" : "s"}
-              </p>
-            </div>
-            <div className="px-4 py-3.5">
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-label-secondary">
-                Total expenses
-              </p>
-              <p className="mt-1 text-[20px] font-bold">
-                <Money value={totals.expenses} />
-              </p>
-              <p className="mt-0.5 text-[12px] text-label-secondary">
-                {match.expenses.length} item{match.expenses.length === 1 ? "" : "s"}
-              </p>
-            </div>
+      {/* Match money: in, out, net — and what's still to come in */}
+      <div className="card overflow-hidden">
+        <div
+          className={`grid divide-x divide-separator/70 ${totals.income > 0 ? "grid-cols-4" : "grid-cols-3"}`}
+        >
+          <div className="px-2 py-3 text-center">
+            <p className="text-[10px] font-semibold uppercase tracking-wide text-label-secondary">
+              Collected
+            </p>
+            <p className="mt-1 text-[16px] font-bold">
+              <Money value={totals.collection} />
+            </p>
           </div>
-
+          <div className="px-2 py-3 text-center">
+            <p className="text-[10px] font-semibold uppercase tracking-wide text-label-secondary">
+              Spent
+            </p>
+            <p className="mt-1 text-[16px] font-bold">
+              <Money value={totals.expenses} />
+            </p>
+          </div>
           {totals.income > 0 ? (
-            <div className="flex items-baseline justify-between gap-3 border-b border-separator/70 px-4 py-3">
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-label-secondary">
+            <div className="px-2 py-3 text-center">
+              <p className="text-[10px] font-semibold uppercase tracking-wide text-label-secondary">
                 Income
               </p>
-              <p className="text-[18px] font-bold">
-                <Money value={totals.income} />
+              <p className="mt-1 text-[16px] font-bold">
+                <Money value={totals.income} tone="positive" />
               </p>
             </div>
           ) : null}
-
-          <div className="flex items-baseline justify-between gap-3 px-4 py-3.5">
-            <div>
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-label-secondary">
-                Net match balance
-              </p>
-              <p className="mt-0.5 text-[12px] text-label-secondary">
-                {totals.income > 0 ? "Collection + income − expenses" : "Collection − expenses"}
-              </p>
-            </div>
-            <p className="text-[26px] font-bold tracking-[-0.02em]">
+          <div className="px-2 py-3 text-center">
+            <p className="text-[10px] font-semibold uppercase tracking-wide text-label-secondary">
+              Net
+            </p>
+            <p className="mt-1 text-[16px] font-bold">
               <Money value={totals.net} tone="ledger" />
             </p>
           </div>
-
-          {totals.pending > 0 ? (
-            <div className="flex items-center justify-between gap-3 border-t border-separator/70 bg-ios-orange/[0.06] px-4 py-3">
-              <p className="text-[13px] font-medium text-ios-orange">
-                Still to collect for this match
-              </p>
-              <p className="tnum text-[15px] font-bold text-ios-orange">
-                {formatMoney(totals.pending)}
-              </p>
-            </div>
-          ) : null}
         </div>
-      </Section>
+        {pendingAmount > 0 ? (
+          <PendingLine amount={pendingAmount} players={owing.length} interactive={admin} />
+        ) : null}
+      </div>
 
       {/* Squad */}
       <Section title={admin ? "Squad" : `Playing XI · ${present.length}`}>
@@ -367,6 +362,7 @@ export default async function MatchDetailPage({
       </Section>
 
       {/* Expenses */}
+      <div id="expenses" className="scroll-mt-32">
       <Section title={`Expenses · ${formatMoney(totals.expenses)}`}>
         <ExpenseSection
           matchId={match.id}
@@ -376,14 +372,17 @@ export default async function MatchDetailPage({
           lastAmounts={lastAmounts}
         />
       </Section>
+      </div>
 
       {/* WhatsApp export */}
       {admin ? (
-        <Section title="Share">
-          <div className="card-pad">
-            <ShareButton text={whatsappText} />
-          </div>
-        </Section>
+        <div id="share" className="scroll-mt-32">
+          <Section title="Share">
+            <div className="card-pad">
+              <ShareButton text={whatsappText} />
+            </div>
+          </Section>
+        </div>
       ) : null}
     </div>
   );

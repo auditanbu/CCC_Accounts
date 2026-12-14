@@ -296,6 +296,58 @@ export async function saveRosterAction(
   });
 }
 
+/**
+ * Saves one player's collection entry on its own — what the Collection tab
+ * calls after every tap, so nothing waits for a Save button. Only money
+ * fields are written; the squad (who's playing) is left to saveRosterAction.
+ * The player is on screen in Collection, so they're marked present.
+ */
+export async function saveCollectionEntryAction(input: {
+  matchId: number;
+  playerId: number;
+  payable: string;
+  collected: string;
+  mode: "" | "UPI" | "CASH";
+}): Promise<ActionState> {
+  return runAction(async () => {
+    await requireAdmin();
+    const matchId = z.number().int().parse(input.matchId);
+    const playerId = z.number().int().parse(input.playerId);
+
+    const player = await prisma.player.findUnique({ where: { id: playerId } });
+    if (!player) return { ok: false, error: "Player not found." };
+
+    const payableAmount = round2(
+      input.payable === "" ? player.defaultMatchFee : Number(input.payable),
+    );
+    const collectedAmount = round2(input.collected === "" ? 0 : Number(input.collected));
+    if (!Number.isFinite(payableAmount) || !Number.isFinite(collectedAmount)) {
+      return { ok: false, error: "That amount isn't a number." };
+    }
+    const row = rosterRowSchema.parse({
+      playerId,
+      isPresent: true,
+      payableAmount,
+      collectedAmount,
+      // Only record how money arrived when money actually arrived.
+      paymentMode:
+        collectedAmount > 0 && (input.mode === "UPI" || input.mode === "CASH") ? input.mode : null,
+    });
+
+    await prisma.matchPlayer.upsert({
+      where: { matchId_playerId: { matchId, playerId } },
+      create: { matchId, ...row },
+      update: {
+        payableAmount: row.payableAmount,
+        collectedAmount: row.collectedAmount,
+        paymentMode: row.paymentMode,
+      },
+    });
+    revalidateMatch(matchId);
+    return { ok: true };
+  });
+}
+
 /* ------------------------------------------------------------------ */
 /* Expenses                                                            */
 /* ------------------------------------------------------------------ */
