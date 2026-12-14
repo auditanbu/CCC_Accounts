@@ -2,7 +2,7 @@ import "server-only";
 
 import type { MatchResult } from "@/components/MatchCard";
 import { prisma } from "@/lib/prisma";
-import { TOURNAMENT_FEE_CATEGORY } from "@/lib/constants";
+import { INCOME_CATEGORY, TOURNAMENT_FEE_CATEGORY } from "@/lib/constants";
 import { istParts, round2 } from "@/lib/format";
 import { isTournamentCompleted } from "@/lib/tournaments";
 
@@ -317,6 +317,34 @@ export async function getLastPlayedRosterIds(
     opponentTeam: last.opponentTeam,
     date: last.date,
   };
+}
+
+/**
+ * What each expense category (and "Income") came to the last time it was
+ * used, on any match before this one — the "Last time: ₹80" hint when
+ * adding an expense. Several lines of one category on that match are summed.
+ */
+export async function getLastCategoryAmounts(
+  excludeMatchId: number,
+  before: Date,
+): Promise<Record<string, number>> {
+  const where = { matchId: { not: excludeMatchId }, match: { date: { lt: before } } };
+  const select = { category: true, amount: true, matchId: true, match: { select: { date: true } } };
+  const [expenses, incomes] = await Promise.all([
+    prisma.matchExpense.findMany({ where, select, orderBy: { match: { date: "desc" } }, take: 300 }),
+    prisma.matchIncome.findMany({ where, select, orderBy: { match: { date: "desc" } }, take: 50 }),
+  ]);
+
+  const out: Record<string, number> = {};
+  const fromMatch: Record<string, number> = {};
+  const take = (category: string, amount: number, matchId: number) => {
+    if (!(category in fromMatch)) fromMatch[category] = matchId;
+    if (fromMatch[category] === matchId) out[category] = (out[category] ?? 0) + amount;
+  };
+  for (const e of expenses) take(e.category, e.amount, e.matchId);
+  // Every income line counts under the one "Income" tile.
+  for (const e of incomes) take(INCOME_CATEGORY, e.amount, e.matchId);
+  return out;
 }
 
 export async function getMatchDetail(matchId: number) {

@@ -13,6 +13,7 @@ import { TEAM_NAME } from "@/lib/constants";
 import { avatarLabel, formatDate, formatDateLong, formatMoney, formatTime } from "@/lib/format";
 import { prisma } from "@/lib/prisma";
 import {
+  getLastCategoryAmounts,
   getLastPlayedRosterIds,
   getMatchDetail,
   getPlayerPendings,
@@ -53,7 +54,7 @@ export default async function MatchDetailPage({
 
   const { match, totals } = detail;
 
-  const [admin, teamBalance, playerPendings, activePlayers, lastSquad] =
+  const [admin, teamBalance, playerPendings, activePlayers, lastSquad, lastAmounts] =
     await Promise.all([
       isAdmin(),
       getTeamBalance(),
@@ -63,6 +64,7 @@ export default async function MatchDetailPage({
         orderBy: { jerseyNumber: "asc" },
       }),
       getLastPlayedRosterIds(matchId, match.date),
+      getLastCategoryAmounts(matchId, match.date),
     ]);
 
   // Roster candidates: everyone currently active, plus anyone already on this
@@ -371,6 +373,7 @@ export default async function MatchDetailPage({
           expenses={match.expenses}
           incomes={match.incomes}
           admin={admin}
+          lastAmounts={lastAmounts}
         />
       </Section>
 
