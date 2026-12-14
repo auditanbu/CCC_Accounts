@@ -1,0 +1,80 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#000;color:#fff;font-family:-apple-system,"SF Pro Text","Inter","Segoe UI",Roboto,sans-serif;width:390px;height:844px;overflow:hidden;position:relative;font-size:15px}
+.hdr{display:flex;align-items:center;gap:10px;padding:14px 16px;background:#121214;border-bottom:1px solid #2c2c2e}
+.logo{width:34px;height:34px;border-radius:9px;background:radial-gradient(circle,#555,#111);font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;color:#ddd}
+.hdr h1{font-size:17px;font-weight:600;flex:1}
+.ib{width:34px;height:30px;border-radius:9px;background:#1c1c1e}
+.top{display:flex;gap:8px;padding:10px 16px 8px;align-items:center}
+.seg{flex:1;display:flex;background:#1c1c1e;border-radius:11px;padding:3px}
+.seg div{flex:1;text-align:center;padding:7px 0;border-radius:9px;font-weight:600;font-size:14px;color:#8e8e93}
+.seg .on{background:#2c2c2e;color:#fff}
+.btn{background:#1c1c1e;border-radius:10px;padding:8px 14px;font-weight:600;font-size:14px}
+.blue{color:#0a84ff}.green{color:#30d158}.orange{color:#ff9f0a}.teal{color:#64d2ff}.muted{color:#8e8e93}.red{color:#ff453a}
+.card{background:#1c1c1e;border-radius:14px;margin:0 16px}
+.tabs{position:absolute;bottom:0;left:0;right:0;height:74px;background:#121214;border-top:1px solid #2c2c2e;display:flex;justify-content:space-around;padding-top:10px;font-size:11px;color:#8e8e93}
+.tabs div{text-align:center}.tabs .ic{width:22px;height:22px;border:2px solid currentColor;border-radius:6px;margin:0 auto 4px}
+.tabs .act{color:#0a84ff}
+.tnum{font-variant-numeric:tabular-nums}
+.jer{width:28px;text-align:center;color:#0a84ff;font-weight:600;font-size:14px}
+.row{display:flex;align-items:center;gap:10px;padding:9px 12px;border-bottom:1px solid #2c2c2e}
+.row:last-child{border-bottom:0}
+.nm{flex:1;min-width:0}.nm b{display:block;font-weight:500;font-size:15px}.nm small{display:block;font-size:12px;margin-top:1px}
+.chip{border-radius:9px;padding:6px 10px;font-size:13px;font-weight:600;text-align:center}
+.c-pend{background:#2c2c2e;color:#8e8e93}.c-upi{background:rgba(10,132,255,.18);color:#0a84ff}.c-cash{background:rgba(100,210,255,.15);color:#64d2ff}.c-ok{background:rgba(48,209,88,.16);color:#30d158}.c-free{background:#2c2c2e;color:#aeaeb2}
+.sum{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;padding:10px 0}
+.sum p{font-size:10px;font-weight:700;color:#8e8e93;letter-spacing:.4px}.sum h3{font-size:17px;margin-top:2px}
+.bar{height:6px;background:#2c2c2e;border-radius:3px;margin:0 14px 10px;overflow:hidden}.bar i{display:block;height:100%;background:#30d158}
+.lbl{font-size:12px;font-weight:700;color:#8e8e93;letter-spacing:.5px;padding:12px 28px 6px}
+.dim{position:absolute;inset:0;background:rgba(0,0,0,.55)}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#1c1c1e;border-radius:18px 18px 0 0;padding:10px 16px 26px}
+.grab{width:38px;height:5px;border-radius:3px;background:#48484a;margin:0 auto 12px}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th{font-size:10px;color:#8e8e93;font-weight:700;text-align:right;padding:8px 3px;border-bottom:1px solid #38383a;letter-spacing:.3px}
+td{padding:9px 3px;border-bottom:1px solid #2c2c2e;text-align:right}
+th:nth-child(1),td:nth-child(1){text-align:center;width:28px}th:nth-child(2),td:nth-child(2){text-align:left}
+.cell{background:#2c2c2e;border-radius:6px;padding:3px 6px;display:inline-block;min-width:34px}
+.tag{position:absolute;top:8px;right:8px;background:#ff9f0a;color:#000;font-weight:800;font-size:12px;padding:3px 8px;border-radius:6px;z-index:9}
+</style></head><body>
+<style>
+.steps{position:sticky;top:0;display:flex;gap:6px;padding:8px 12px;background:rgba(18,18,20,.92);border-bottom:1px solid #2c2c2e;overflow:hidden}
+.st{flex:1;border-radius:11px;padding:6px 4px;text-align:center;background:#1c1c1e;font-size:11.5px;font-weight:600;color:#8e8e93;line-height:1.25;white-space:nowrap}
+.st b{display:block;font-size:13px;color:#fff;font-weight:700}
+.st.done b{color:#30d158}.st.act{background:rgba(255,159,10,.14);box-shadow:inset 0 0 0 1.5px #ff9f0a}.st.act b{color:#ff9f0a}
+.saved{display:flex;align-items:center;gap:5px;font-size:13px;font-weight:600;color:#30d158;padding:0 6px}
+.dotp{width:8px;height:8px;border-radius:50%;background:#ff9f0a}
+.pill{border-radius:10px;padding:6px 11px;font-size:13px;font-weight:600;background:#1c1c1e;color:#8e8e93}
+.pill.on{background:rgba(10,132,255,.18);color:#0a84ff}
+.toast{white-space:nowrap;position:absolute;left:50%;transform:translateX(-50%);bottom:90px;background:#2c2c2e;border-radius:20px;padding:9px 16px;font-size:13px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.6)}
+.note{position:absolute;left:16px;right:16px;bottom:88px;font-size:12px;color:#8e8e93;text-align:center}
+</style></head><body>
+<div class="hdr"><div class="logo">ESK</div><h1>Eleven Super Kings</h1><div class="ib"></div><div class="ib"></div></div>
+<div id="app" style="height:690px;overflow:hidden"></div>
+<div class="tabs"><div><div class="ic"></div>Home</div><div class="act"><div class="ic"></div>Matches</div><div><div class="ic"></div>Players</div><div><div class="ic"></div>Cups</div></div>
+<script>
+const P=[["Anbu",7,0,0,-100],["Elango",2,0,0,200],["Gandhi",17,400,"UPI",0],["Karthik",83,0,0,200],["Madhavaraj",8,200,"UPI",0],["Mohan",11,0,0,200],["Prabhu",5,200,"CASH",0],["Rajesh",21,0,0,0,1],["Senthil",9,100,"CASH",100],["Suresh",14,0,0,200],["Vijay",10,200,"UPI",0]].map(([n,j,paid,m,bal,free])=>({n,j,paid,m,bal,free}));
+const r=x=>"₹"+x.toLocaleString("en-IN");
+const sub=p=>p.free?'<small class="muted">no fee today</small>':p.bal<0?`<small class="green">${r(-p.bal)} credit</small>`:p.bal>0?`<small class="orange">${r(p.bal)} to pay</small>`:'<small class="green">Settled</small>';
+const chip=p=>p.free?`<div class="chip c-free" style="width:92px">No fee</div>`:p.bal<0&&!p.paid?`<div class="chip c-ok" style="width:92px">From credit</div>`:p.paid==0?`<div class="chip c-pend" style="width:92px;border:1px dashed #555">Tap ₹200</div>`:`<div class="chip ${p.m=="CASH"?"c-cash":"c-upi"}" style="width:92px">${r(p.paid)} ${p.m=="CASH"?"Cash":"UPI"}</div>`;
+const row=p=>`<div class="row"><div class="jer">${p.j}</div><div class="nm"><b>${p.n}</b>${sub(p)}</div>${chip(p)}</div>`;
+const steps=(act)=>`<div class="steps"><div class="st done">Squad<b>✓ 11</b></div><div class="st ${act=='c'?'act':''}">Collection<b>${act=='c'?'₹900 left':'₹900 left'}</b></div><div class="st done">Expenses<b>✓ ₹2,570</b></div><div class="st">Share<b>↗</b></div></div>`;
+const strip=`<div class="card" style="overflow:hidden"><div style="display:grid;grid-template-columns:repeat(3,1fr);text-align:center;padding:12px 0 10px"><div><p class="muted" style="font-size:10px;font-weight:700">COLLECTED</p><h3 class="tnum" style="font-size:18px;margin-top:2px">₹1,100</h3></div><div><p class="muted" style="font-size:10px;font-weight:700">SPENT</p><h3 class="tnum red" style="font-size:18px;margin-top:2px">₹2,570</h3></div><div><p class="muted" style="font-size:10px;font-weight:700">NET</p><h3 class="tnum red" style="font-size:18px;margin-top:2px">−₹1,470</h3></div></div>
+<div style="background:rgba(255,159,10,.12);padding:11px 14px;display:flex;justify-content:space-between;align-items:center"><span class="orange" style="font-weight:600;font-size:14px">₹900 still to collect · 5 players</span><span class="orange" style="font-weight:700">›</span></div></div>`;
+const o=new URLSearchParams(location.search).get("o");let h="";
+if(o==="1"){ h=steps('c')+`<div style="padding:12px 16px 4px"><div class="muted" style="font-size:13px">‹ Matches</div><div style="font-size:26px;font-weight:700;margin:6px 0 2px;letter-spacing:-.3px">ESK <span class="muted" style="font-weight:500">vs</span> Adyar Aces</div><div class="muted" style="font-size:13px">Sun, 14 Dec 2026 · 7:00 AM · 🏟 Chepauk Ground · <span class="blue">Directions</span></div></div>
+ <div style="height:10px"></div>${strip}
+ <div class="lbl" style="display:flex;justify-content:space-between"><span>SQUAD</span><span class="blue" style="text-transform:none;font-size:13px">Edit</span></div>
+ <div class="card">${P.slice(0,4).map(p=>`<div class="row"><div class="av on" style="width:34px;height:34px;border-radius:50%;background:rgba(10,132,255,.2);color:#0a84ff;font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center">${p.j}</div><div class="nm"><b>${p.n}</b></div><div class="tnum" style="font-weight:600">${p.paid?r(p.paid):'₹0'}<span class="muted" style="font-weight:400"> / ₹200</span></div></div>`).join("")}</div>
+ <div class="note">① Steps bar stays at the top while you scroll · ② one money strip replaces the “Match accounts” card</div>`;}
+if(o==="2"){ h=steps('c')+`<div class="top" style="padding-top:12px"><div class="seg"><div>Squad</div><div class="on">Collection</div></div><div class="saved">✓ Saved</div></div>
+ <div class="card" style="padding:10px 12px"><div style="display:grid;grid-template-columns:repeat(3,1fr);text-align:center"><div><p class="muted" style="font-size:10px;font-weight:700">PLAYING</p><h3 style="font-size:17px">11</h3></div><div><p class="muted" style="font-size:10px;font-weight:700">COLLECTED</p><h3 class="tnum" style="font-size:17px">₹1,300</h3></div><div><p class="muted" style="font-size:10px;font-weight:700">PENDING</p><h3 class="orange tnum" style="font-size:17px">₹700</h3></div></div><div class="bar" style="margin:8px 4px 0"><i style="width:65%"></i></div></div>
+ <div style="display:flex;gap:6px;padding:10px 16px 8px"><div class="pill on">All 11</div><div class="pill">Pending 4</div><div class="pill">Paid 7</div><div style="flex:1"></div><div class="chip c-ok">✓ All paid</div></div>
+ <div class="card">${P.map((p,i)=>i==1?row({...p,paid:200,m:"UPI",bal:0}):row(p)).slice(0,6).join("")}</div>
+ <div class="toast">✓ Elango · ₹200 UPI saved</div>`;}
+if(o==="3"){ h=steps('c')+`<div class="top" style="padding-top:12px"><div class="seg"><div>Squad</div><div class="on">Collection</div></div><div class="saved">✓ Saved</div></div>
+ <div class="card" style="padding:10px 12px"><div style="display:grid;grid-template-columns:repeat(3,1fr);text-align:center"><div><p class="muted" style="font-size:10px;font-weight:700">PLAYING</p><h3 style="font-size:17px">11</h3></div><div><p class="muted" style="font-size:10px;font-weight:700">COLLECTED</p><h3 class="tnum" style="font-size:17px">₹1,100</h3></div><div><p class="muted" style="font-size:10px;font-weight:700">PENDING</p><h3 class="orange tnum" style="font-size:17px">₹900</h3></div></div><div class="bar" style="margin:8px 4px 0"><i style="width:55%"></i></div></div>
+ <div style="display:flex;gap:6px;padding:10px 16px 8px;align-items:center"><div class="pill">All 11</div><div class="pill on">Pending 5</div><div class="pill">Paid 6</div></div>
+ <div class="card">${P.filter(p=>p.bal>0&&!p.free).map(row).join("")}</div>
+ <div style="padding:12px 16px"><div style="background:rgba(48,209,88,.14);color:#30d158;border-radius:12px;padding:13px;text-align:center;font-weight:700">Remind 5 players on WhatsApp <span class="muted" style="font-weight:500;font-size:11px">· Phase 2</span></div></div>`;}
+document.getElementById("app").innerHTML=h;
+</script></body></html>
