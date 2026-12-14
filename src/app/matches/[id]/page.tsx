@@ -87,6 +87,7 @@ export default async function MatchDetailPage({
         name: p.name,
         jerseyNumber: p.jerseyNumber,
         defaultMatchFee: p.defaultMatchFee,
+        mobileNumber: p.mobileNumber,
         isPresent: mp?.isPresent ?? false,
         payableAmount: mp?.payableAmount ?? p.defaultMatchFee,
         collectedAmount: mp?.collectedAmount ?? 0,
@@ -151,9 +152,10 @@ export default async function MatchDetailPage({
           Matches
         </Link>
 
-        <div className="flex items-start justify-between gap-3">
+        <div>
           <div className="min-w-0">
-            <div className="mb-2 flex flex-wrap items-center gap-1.5">
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <div className="flex min-w-0 flex-wrap items-center gap-1.5">
               <MatchTypeBadge type={match.matchType} />
               {match.matchNumber ? (
                 <span className="badge bg-black/[0.05] text-label-secondary">
@@ -163,6 +165,16 @@ export default async function MatchDetailPage({
               <span className="badge bg-black/[0.05] text-label-secondary">
                 {match.overs} overs
               </span>
+              </div>
+              {admin ? (
+            <div className="flex shrink-0 items-center gap-2">
+              <ShareButton text={whatsappText} compact />
+              <Link href={`/matches/${match.id}/edit`} className="btn-secondary btn-sm">
+                <PencilIcon width={15} height={15} />
+                Edit
+              </Link>
+            </div>
+              ) : null}
             </div>
             <h1 className="page-title">
               {TEAM_NAME} <span className="text-label-tertiary">vs</span> {match.opponentTeam}
@@ -190,14 +202,6 @@ export default async function MatchDetailPage({
             {match.tournament ? (
               <p className="mt-0.5 text-[14px] text-ios-indigo">🏆 {match.tournament.name}</p>
             ) : null}
-            {match.tossWonBy ? (
-              <p className="mt-2 text-[13px] text-label-secondary">
-                🪙 {match.tossWonBy === "US" ? TEAM_NAME : match.opponentTeam} won the toss
-                {match.tossDecision
-                  ? `, chose to ${match.tossDecision === "BAT" ? "bat" : "bowl"}`
-                  : ""}
-              </p>
-            ) : null}
             {match.result ? (
               <p className="mt-2 flex flex-wrap items-center gap-2 text-[14px]">
                 <ResultBadge result={match.result} />
@@ -209,30 +213,46 @@ export default async function MatchDetailPage({
                 ) : null}
               </p>
             ) : null}
-            {match.cricheroesUrl ? (
-              <a
-                href={match.cricheroesUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="mt-1 inline-block text-[13px] font-medium text-ios-blue"
-              >
-                View full scorecard on Cricheroes ↗
-              </a>
-            ) : null}
           </div>
 
-          {admin ? (
-            <Link href={`/matches/${match.id}/edit`} className="btn-secondary btn-sm shrink-0">
-              <PencilIcon width={15} height={15} />
-              Edit
-            </Link>
-          ) : null}
         </div>
 
-        {match.notes ? (
-          <p className="mt-3 rounded-xl bg-black/[0.035] px-3.5 py-2.5 text-[13px] leading-relaxed text-label-secondary">
-            {match.notes}
-          </p>
+        {match.tossWonBy || match.cricheroesUrl || match.notes ? (
+          <details className="group card mt-3.5">
+            <summary className="flex cursor-pointer list-none items-center justify-between px-3.5 py-3 text-[15px] font-semibold">
+              Match info
+              <span className="text-[13px] font-normal text-label-secondary group-open:hidden">
+                {[match.tossWonBy && "Toss", match.cricheroesUrl && "Cricheroes", match.notes && "Notes"]
+                  .filter(Boolean)
+                  .join(" · ")}{" "}
+                ▾
+              </span>
+              <span className="hidden text-[13px] font-normal text-label-secondary group-open:inline">▴</span>
+            </summary>
+            <div className="space-y-2 border-t border-separator/70 px-3.5 py-3 text-[14px]">
+              {match.tossWonBy ? (
+                <p className="text-label-secondary">
+                  🪙 {match.tossWonBy === "US" ? TEAM_NAME : match.opponentTeam} won the toss
+                  {match.tossDecision
+                    ? `, chose to ${match.tossDecision === "BAT" ? "bat" : "bowl"}`
+                    : ""}
+                </p>
+              ) : null}
+              {match.cricheroesUrl ? (
+                <a
+                  href={match.cricheroesUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="block font-medium text-ios-blue"
+                >
+                  View full scorecard on Cricheroes ↗
+                </a>
+              ) : null}
+              {match.notes ? (
+                <p className="leading-relaxed text-label-secondary">{match.notes}</p>
+              ) : null}
+            </div>
+          </details>
         ) : null}
       </div>
 
@@ -306,6 +326,7 @@ export default async function MatchDetailPage({
                   : undefined
               }
               forceEdit={edit === "1"}
+              matchLabel={`${formatDateLong(match.date).split(" ").slice(0, 3).join(" ")}'s match vs ${match.opponentTeam}`}
             />
           )
         ) : present.length === 0 ? (

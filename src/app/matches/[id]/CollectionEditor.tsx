@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointer
 
 import { avatarLabel, formatMoney, round2 } from "@/lib/format";
 
+import { RemindButton } from "./RemindSheet";
 import type { RosterRow } from "./RosterEditor";
 
 export type CollectionDraft = {
@@ -61,12 +62,15 @@ export function CollectionEditor({
   drafts,
   update,
   requestedFilter = null,
+  matchLabel,
 }: {
   rows: RosterRow[];
   drafts: Record<number, CollectionDraft>;
   update: (playerId: number, patch: Partial<CollectionDraft>) => void;
   /** Set from outside (the money strip's "still to collect" line) to open on a filter. */
   requestedFilter?: { value: Filter; n: number } | null;
+  /** Used in reminder messages, e.g. "Mon 14 Dec's match vs Adyar Aces". */
+  matchLabel: string;
 }) {
   const [openId, setOpenId] = useState<number | null>(null);
   const [editing, setEditing] = useState<{ id: number; what: "amount" | "fee" } | null>(null);
@@ -188,6 +192,18 @@ export function CollectionEditor({
           </button>
         ) : null}
       </div>
+
+    <RemindButton
+      matchLabel={matchLabel}
+      players={rows
+        .filter((r) => figures[r.playerId]!.balance > 0)
+        .map((r) => ({
+          playerId: r.playerId,
+          name: r.name,
+          amount: figures[r.playerId]!.balance,
+          mobile: r.mobileNumber,
+        }))}
+    />
 
       <p className="px-1 text-[12px] text-label-tertiary">
         Tap the amount to mark paid (tap again for Cash). Swipe left or tap a name for more.

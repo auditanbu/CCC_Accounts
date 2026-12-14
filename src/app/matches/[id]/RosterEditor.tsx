@@ -15,6 +15,7 @@ export type RosterRow = {
   name: string;
   jerseyNumber: number | null;
   defaultMatchFee: number;
+  mobileNumber: string | null;
   isPresent: boolean;
   payableAmount: number;
   collectedAmount: number;
@@ -104,6 +105,7 @@ export function RosterEditor({
   lastMatchPlayerIds = [],
   lastMatchLabel,
   forceEdit = false,
+  matchLabel,
 }: {
   matchId: number;
   rows: RosterRow[];
@@ -113,6 +115,7 @@ export function RosterEditor({
   lastMatchLabel?: string;
   /** Opens straight into squad edit mode — used right after creating a new match. */
   forceEdit?: boolean;
+  matchLabel: string;
 }) {
   const [state, action] = useActionState(saveRosterAction, idleState);
   const [activeTab, setActiveTab] = useState<Tab>("squad");
@@ -290,6 +293,7 @@ export function RosterEditor({
         name: p.name,
         jerseyNumber: p.jerseyNumber,
         defaultMatchFee: p.defaultMatchFee,
+        mobileNumber: null,
         isPresent: false,
         payableAmount: p.defaultMatchFee,
         collectedAmount: 0,
@@ -449,6 +453,7 @@ export function RosterEditor({
           drafts={drafts}
           update={updateCollection}
           requestedFilter={requestedFilter}
+          matchLabel={matchLabel}
         />
       )}
 
