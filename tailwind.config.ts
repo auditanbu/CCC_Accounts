@@ -48,6 +48,11 @@ const config: Config = {
         // since a scrim should stay dark regardless of theme.)
         black: "rgb(var(--color-overlay) / <alpha-value>)",
       },
+      // The app uses /12 tints (bg-ios-blue/12 etc.) all over; 12 isn't in
+      // Tailwind's default opacity scale, so without this they render clear.
+      opacity: {
+        12: "0.12",
+      },
       borderRadius: {
         "4xl": "2rem",
       },

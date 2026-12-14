@@ -12,11 +12,14 @@ export function Sheet({
   onClose,
   title,
   children,
+  closeLabel = "Done",
 }: {
   open: boolean;
   onClose: () => void;
   title: string;
   children: ReactNode;
+  /** Text of the header's close button — "Cancel" where closing discards input. */
+  closeLabel?: string;
 }) {
   // Rendered through a portal so the sheet is never nested inside whatever
   // opened it. A sheet containing a form would otherwise land inside a caller's
@@ -67,7 +70,7 @@ export function Sheet({
             onClick={onClose}
             className="rounded-lg px-2 py-1 text-[15px] font-medium text-ios-blue active:opacity-60"
           >
-            Done
+            {closeLabel}
           </button>
         </div>
 

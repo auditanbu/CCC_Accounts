@@ -30,7 +30,7 @@ const APP_HANDOFF_GRACE_MS = 1200;
  * preview or an in-app browser may not provide, so there's a textarea
  * fallback plus a visible copy of the text to select by hand.
  */
-export function ShareButton({ text }: { text: string }) {
+export function ShareButton({ text, compact = false }: { text: string; compact?: boolean }) {
   const [status, setStatus] = useState<Status>("idle");
   const [showPreview, setShowPreview] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -66,6 +66,18 @@ export function ShareButton({ text }: { text: string }) {
       flash("error");
       return false;
     }
+  }
+
+  if (compact) {
+    return (
+      <button
+        type="button"
+        onClick={copyAndOpen}
+        className="btn btn-sm bg-[#25D366] font-semibold text-[#05260F] active:opacity-70"
+      >
+        {status === "copied" ? "Copied ✓" : status === "error" ? "Copy failed" : "WhatsApp"}
+      </button>
+    );
   }
 
   return (

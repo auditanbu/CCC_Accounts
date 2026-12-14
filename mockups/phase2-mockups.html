@@ -1,0 +1,58 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#000;color:#fff;font-family:-apple-system,"Inter","Segoe UI",Roboto,sans-serif;width:390px;height:844px;overflow:hidden;position:relative;font-size:15px}
+.hdr{display:flex;align-items:center;gap:10px;padding:14px 16px;background:#121214;border-bottom:1px solid #2c2c2e}
+.logo{width:34px;height:34px;border-radius:9px;background:radial-gradient(circle,#555,#111);font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;color:#ddd}
+.hdr h1{font-size:17px;font-weight:600;flex:1}.ib{width:34px;height:30px;border-radius:9px;background:#1c1c1e}
+.steps{display:flex;gap:6px;padding:8px 12px;background:#121214;border-bottom:1px solid #2c2c2e}
+.steps div{flex:1;background:#1c1c1e;border-radius:10px;text-align:center;font-size:11px;padding:6px 0;color:#8e8e93}
+.steps b{display:block;font-size:13px;color:#30d158}.steps .cur{outline:2px solid #ff9f0a}.steps .cur b{color:#ff9f0a}
+.blue{color:#0a84ff}.green{color:#30d158}.orange{color:#ff9f0a}.muted{color:#8e8e93}
+.pad{padding:12px 16px}
+.pill{display:inline-block;border-radius:9px;padding:5px 11px;font-size:13px;font-weight:600;background:#1c1c1e}
+.btn{background:#1c1c1e;border-radius:10px;padding:8px 13px;font-weight:600;font-size:14px;display:inline-block}
+.wa{background:#25d366;color:#05260f}
+h2{font-size:27px;line-height:1.15;margin:10px 0 6px}h2 span{color:#636366}
+.card{background:#1c1c1e;border-radius:14px}
+.fold{display:flex;justify-content:space-between;padding:12px 14px;font-weight:600}
+.kv{padding:0 14px 12px;font-size:14px}.kv p{padding:7px 0;border-top:1px solid #2c2c2e;display:flex;justify-content:space-between}
+.row{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid #2c2c2e}
+.row:last-child{border:0}.nm{flex:1}.nm small{display:block;font-size:12px;margin-top:1px}
+.chip{border-radius:9px;padding:6px 10px;font-size:13px;font-weight:600;background:#2c2c2e;color:#8e8e93}
+.dim{position:absolute;inset:0;background:rgba(0,0,0,.6)}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#1c1c1e;border-radius:18px 18px 0 0;padding:10px 16px 26px}
+.grab{width:38px;height:5px;border-radius:3px;background:#48484a;margin:0 auto 12px}
+.msg{background:#0b3d2a;border-radius:12px 12px 12px 3px;padding:10px 12px;font-size:14px;line-height:1.4;margin:8px 0 12px}
+.lbl{font-size:12px;font-weight:700;color:#8e8e93;letter-spacing:.5px;margin:12px 0 6px}
+</style></head><body>
+<div class="hdr"><div class="logo">ESK</div><h1>Eleven Super Kings</h1><div class="ib"></div><div class="ib"></div></div>
+<div class="steps"><div>Squad<b>✓ 12</b></div><div class="cur">Collection<b>₹1,200 left</b></div><div>Expenses<b>✓ ₹2,150</b></div><div>Share<b>↗</b></div></div>
+<div id="c" class="pad"></div>
+<script>
+const m=location.hash.slice(1)||"1";const c=document.getElementById("c");
+const base=(open)=>`
+<div style="display:flex;justify-content:space-between;align-items:center"><div><span class="pill" style="color:#64d2ff">Practice</span> <span class="pill muted">20 overs</span></div><div style="display:flex;gap:8px"><span class="btn wa">WhatsApp</span><span class="btn">Edit</span></div></div>
+<h2>Eleven Super Kings <span>vs</span> Adyar Aces</h2>
+<p class="muted" style="font-size:14px">Mon, 14 Dec · 7:00 am</p>
+<p class="muted" style="font-size:14px;margin-top:3px">Chepauk Ground, Chennai · <span class="blue">Directions</span></p>
+<div class="card" style="margin-top:14px"><div class="fold"><span>Match info</span><span class="muted">${open?"▴":"Toss · Cricheroes · Notes ▾"}</span></div>
+${open?`<div class="kv"><p><span class="muted">Toss</span><span>ESK won, chose bat</span></p><p><span class="muted">Cricheroes</span><span class="blue">Open scorecard ↗</span></p><p><span class="muted">Notes</span><span>Bring white balls</span></p></div>`:""}</div>`;
+if(m==="1"){c.innerHTML=base(false)+`<div class="card" style="margin-top:14px;display:grid;grid-template-columns:repeat(3,1fr);text-align:center;padding:12px 0"><div><p class="muted" style="font-size:10px;font-weight:700">COLLECTED</p><h3>₹1,000</h3></div><div><p class="muted" style="font-size:10px;font-weight:700">SPENT</p><h3>₹2,150</h3></div><div><p class="muted" style="font-size:10px;font-weight:700">NET</p><h3 style="color:#ff453a">-₹1,150</h3></div></div>`}
+if(m==="2"){c.innerHTML=base(true)}
+if(m==="3"){c.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:20px">Collection</b><span class="pill orange">Pending 6</span></div>
+<div style="display:flex;gap:8px;margin:12px 0"><span class="btn" style="flex:1;text-align:center">✓ All paid</span><span class="btn wa" style="flex:1;text-align:center">Remind pending (6)</span></div>
+<div class="card"><div class="row"><div class="nm">Prabhu<small class="orange">₹200 to pay</small></div><span class="chip">Tap ₹200</span></div><div class="row"><div class="nm">Rajesh<small class="orange">₹200 to pay</small></div><span class="chip">Tap ₹200</span></div><div class="row"><div class="nm">Senthil<small class="orange">₹200 to pay</small></div><span class="chip">Tap ₹200</span></div></div>
+<div class="dim"></div><div class="sheet"><div class="grab"></div><b style="font-size:17px">Remind pending players</b>
+<p class="muted" style="font-size:13px;margin-top:3px">Tap a name — WhatsApp opens with the message ready.</p>
+<div class="msg">Hi Prabhu, ₹200 is pending for Mon 14 Dec's match vs Adyar Aces. Please pay by UPI/cash. Thanks! – ESK</div>
+<div class="card" style="background:#2c2c2e"><div class="row"><div class="nm">Prabhu · ₹200</div><span class="btn wa">Send ›</span></div><div class="row"><div class="nm">Rajesh · ₹200</div><span class="btn wa">Send ›</span></div><div class="row"><div class="nm">Senthil · ₹200</div><span class="btn" style="background:#3a3a3c;color:#25d366">Sent ✓</span></div></div>
+<p class="lbl">NO MOBILE NUMBER (1)</p><div class="card" style="background:#2c2c2e"><div class="row"><div class="nm">Vijay · ₹200</div><span class="btn blue">Add number</span></div></div></div>`}
+if(m==="4"){c.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:20px">Share</b></div>
+<div class="dim" style="background:none"></div>
+<div class="sheet" style="position:static;border-radius:14px;margin-top:12px"><b style="font-size:17px">Share match summary</b>
+<div class="msg" style="background:#1c2a1f;border:1px solid #2c4a35;white-space:pre-line">🏏 *ESK vs Adyar Aces*
+Mon 14 Dec · Chepauk Ground
+Collected ₹1,000 · Spent ₹2,150
+Pending ₹1,200 (6 players)</div>
+<div style="display:flex;gap:8px"><span class="btn wa" style="flex:1;text-align:center">Send on WhatsApp</span><span class="btn" style="flex:1;text-align:center">Copy</span></div></div>`}
+</script></body></html>

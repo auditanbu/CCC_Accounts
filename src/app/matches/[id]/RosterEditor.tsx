@@ -1,19 +1,21 @@
 "use client";
 
-import { Fragment, useActionState, useEffect, useMemo, useState } from "react";
+import { Fragment, useActionState, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import { saveRosterAction } from "@/app/actions/matches";
+import { saveCollectionEntryAction, saveRosterAction } from "@/app/actions/matches";
 import { idleState } from "@/app/actions/types";
-import { NewPlayerButton } from "@/components/PlayerForm";
+import { CollectionEditor } from "./CollectionEditor";
+import { SquadPicker } from "./SquadPicker";
 import { FormMessage, SubmitButton } from "@/components/ui/Form";
 import { PencilIcon } from "@/components/ui/Icons";
-import { avatarLabel, formatDateSlash, formatMoney, round2 } from "@/lib/format";
+import { avatarLabel, formatMoney, round2 } from "@/lib/format";
 
 export type RosterRow = {
   playerId: number;
   name: string;
   jerseyNumber: number | null;
   defaultMatchFee: number;
+  mobileNumber: string | null;
   isPresent: boolean;
   payableAmount: number;
   collectedAmount: number;
@@ -68,26 +70,6 @@ function StatusBadge({ payable, collected }: { payable: number; collected: numbe
   return <span className="badge shrink-0 bg-ios-green/12 text-[#248A3D]">₹0 due</span>;
 }
 
-/** The player's running balance across all matches, rather than just this
- * match's paid/due figure. */
-function OutstandingBadge({ outstanding }: { outstanding: number }) {
-  if (outstanding > 0) {
-    return (
-      <span className="badge shrink-0 bg-ios-orange/12 text-ios-orange">
-        {formatMoney(outstanding)} outstanding
-      </span>
-    );
-  }
-  if (outstanding < 0) {
-    return (
-      <span className="badge shrink-0 bg-ios-green/12 text-[#248A3D]">
-        {formatMoney(-outstanding)} credit
-      </span>
-    );
-  }
-  return <span className="badge shrink-0 bg-ios-green/12 text-[#248A3D]">₹0 outstanding</span>;
-}
-
 function Avatar({
   name,
   jerseyNumber,
@@ -110,6 +92,12 @@ function Avatar({
 }
 
 type Tab = "squad" | "collection";
+type SaveStatus = "idle" | "saving" | "error";
+
+/** Sent by the steps bar and the money strip to jump to a tab (and, in
+ * Collection, to a filter) without the page knowing how the editor works. */
+export const GOTO_EVENT = "match:goto";
+export type GotoDetail = { tab: Tab; filter?: "all" | "pending" | "paid" };
 
 export function RosterEditor({
   matchId,
@@ -117,6 +105,7 @@ export function RosterEditor({
   lastMatchPlayerIds = [],
   lastMatchLabel,
   forceEdit = false,
+  matchLabel,
 }: {
   matchId: number;
   rows: RosterRow[];
@@ -126,11 +115,11 @@ export function RosterEditor({
   lastMatchLabel?: string;
   /** Opens straight into squad edit mode — used right after creating a new match. */
   forceEdit?: boolean;
+  matchLabel: string;
 }) {
   const [state, action] = useActionState(saveRosterAction, idleState);
   const [activeTab, setActiveTab] = useState<Tab>("squad");
   const [squadEditing, setSquadEditing] = useState(forceEdit);
-  const [collectionEditing, setCollectionEditing] = useState(false);
   // Local copy so a player added inline (without leaving the page) shows up
   // as a candidate immediately.
   const [allRows, setAllRows] = useState<RosterRow[]>(rows);
@@ -138,18 +127,138 @@ export function RosterEditor({
     Object.fromEntries(rows.map((r) => [r.playerId, toDraft(r)])),
   );
 
-  // Done (wherever it appears) and Save both submit the same form — once
-  // that submission actually succeeds, drop back to view mode.
+  // Saving the squad drops back to view mode and moves on to collecting
+  // the money — the next thing to do on match day.
   useEffect(() => {
     if (state.ok) {
       setSquadEditing(false);
-      setCollectionEditing(false);
+      setActiveTab("collection");
     }
   }, [state]);
 
   function update(playerId: number, patch: Partial<Draft>) {
     setDrafts((prev) => ({ ...prev, [playerId]: { ...prev[playerId]!, ...patch } }));
   }
+
+  /* ---- Collection auto-save ------------------------------------------ */
+  // Every change on the Collection tab is saved on its own a moment later,
+  // one player at a time and strictly in order (so a slow save can never land
+  // after a newer one). Failures stay queued and can be retried.
+  const [saveStatus, setSaveStatus] = useState<SaveStatus>("idle");
+  const [toast, setToast] = useState<string | null>(null);
+  const draftsRef = useRef(drafts);
+  draftsRef.current = drafts;
+  const dirty = useRef<Set<number>>(new Set());
+  const inFlight = useRef(0);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const chain = useRef<Promise<void>>(Promise.resolve());
+  const rowsRef = useRef(allRows);
+  rowsRef.current = allRows;
+
+  const flush = useCallback(() => {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
+    const ids = [...dirty.current];
+    if (ids.length === 0) return;
+    dirty.current = new Set();
+    inFlight.current += 1;
+    setSaveStatus("saving");
+
+    chain.current = chain.current.then(async () => {
+      const saved: number[] = [];
+      let failed = false;
+      for (const id of ids) {
+        const d = draftsRef.current[id];
+        if (!d) continue;
+        try {
+          const res = await saveCollectionEntryAction({
+            matchId,
+            playerId: id,
+            payable: d.payable,
+            collected: d.collected,
+            mode: d.mode,
+          });
+          if (res.ok) saved.push(id);
+          else {
+            failed = true;
+            dirty.current.add(id);
+          }
+        } catch {
+          failed = true;
+          dirty.current.add(id);
+        }
+      }
+      inFlight.current -= 1;
+      if (failed) {
+        setSaveStatus("error");
+        return;
+      }
+      if (inFlight.current === 0 && dirty.current.size === 0 && !timer.current) {
+        setSaveStatus("idle");
+      }
+      if (saved.length > 0) {
+        const one = saved.length === 1 ? rowsRef.current.find((r) => r.playerId === saved[0]) : null;
+        const d = one ? draftsRef.current[one.playerId] : null;
+        setToast(
+          one && d
+            ? num(d.collected) > 0
+              ? `${one.name} · ${formatMoney(num(d.collected))} ${d.mode === "CASH" ? "Cash" : "UPI"} saved`
+              : `${one.name} · payment cleared`
+            : `${saved.length} payments saved`,
+        );
+        if (toastTimer.current) clearTimeout(toastTimer.current);
+        toastTimer.current = setTimeout(() => setToast(null), 2200);
+      }
+    });
+  }, [matchId]);
+
+  /** Same as update(), for the Collection tab: also queues the save. */
+  function updateCollection(playerId: number, patch: Partial<Draft>) {
+    update(playerId, patch);
+    dirty.current.add(playerId);
+    setSaveStatus("saving");
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(flush, 500);
+  }
+
+  // Phone locked or tab switched: send what's waiting right now. And warn
+  // before leaving the page while anything is still unsaved.
+  useEffect(() => {
+    const onHide = () => {
+      if (document.visibilityState === "hidden") flush();
+    };
+    const onLeave = (e: BeforeUnloadEvent) => {
+      if (dirty.current.size > 0 || inFlight.current > 0 || timer.current) {
+        flush();
+        e.preventDefault();
+        e.returnValue = "";
+      }
+    };
+    document.addEventListener("visibilitychange", onHide);
+    window.addEventListener("beforeunload", onLeave);
+    return () => {
+      document.removeEventListener("visibilitychange", onHide);
+      window.removeEventListener("beforeunload", onLeave);
+    };
+  }, [flush]);
+
+  // Jump requests from the steps bar and the money strip.
+  const [requestedFilter, setRequestedFilter] = useState<{
+    value: "all" | "pending" | "paid";
+    n: number;
+  } | null>(null);
+  const formRef = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    const onGoto = (e: Event) => {
+      const { tab, filter } = (e as CustomEvent<GotoDetail>).detail;
+      setActiveTab(tab);
+      if (filter) setRequestedFilter((prev) => ({ value: filter, n: (prev?.n ?? 0) + 1 }));
+      formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    };
+    window.addEventListener(GOTO_EVENT, onGoto);
+    return () => window.removeEventListener(GOTO_EVENT, onGoto);
+  }, []);
 
   /**
    * Ticking a player in pulls their profile fee across automatically; ticking
@@ -171,14 +280,6 @@ export function RosterEditor({
     );
   }
 
-  /** UPI <-> Cash only — "not recorded" is implied whenever nothing's collected. */
-  function toggleMode(playerId: number) {
-    setDrafts((prev) => {
-      const d = prev[playerId]!;
-      return { ...prev, [playerId]: { ...d, mode: d.mode === "CASH" ? "UPI" : "CASH" } };
-    });
-  }
-
   function handleNewPlayer(p: {
     id: number;
     name: string;
@@ -192,6 +293,7 @@ export function RosterEditor({
         name: p.name,
         jerseyNumber: p.jerseyNumber,
         defaultMatchFee: p.defaultMatchFee,
+        mobileNumber: null,
         isPresent: false,
         payableAmount: p.defaultMatchFee,
         collectedAmount: 0,
@@ -207,25 +309,6 @@ export function RosterEditor({
       [p.id]: { present: true, payable: String(p.defaultMatchFee), collected: "", mode: "" },
     }));
   }
-
-  const totals = useMemo(() => {
-    let payable = 0;
-    let collected = 0;
-    let playing = 0;
-    for (const r of allRows) {
-      const d = drafts[r.playerId]!;
-      if (!d.present) continue;
-      playing += 1;
-      payable += d.payable === "" ? r.defaultMatchFee : num(d.payable);
-      collected += num(d.collected);
-    }
-    return {
-      payable: round2(payable),
-      collected: round2(collected),
-      pending: round2(payable - collected),
-      playing,
-    };
-  }, [drafts, allRows]);
 
   // Squad step: whoever played last time surfaces first, so re-picking the
   // same XI is fast; everyone else follows, alphabetically.
@@ -252,10 +335,9 @@ export function RosterEditor({
     .filter((n): n is number => n !== null);
   const nextJersey = takenJerseys.length > 0 ? Math.max(...takenJerseys) + 1 : 1;
 
-  const editingSomething = squadEditing || collectionEditing;
 
   return (
-    <form action={action} className="space-y-3">
+    <form ref={formRef} id="roster" action={action} className="scroll-mt-32 space-y-3">
       <input type="hidden" name="matchId" value={matchId} />
 
       {/*
@@ -319,19 +401,8 @@ export function RosterEditor({
               Edit
             </button>
           )
-        ) : collectionEditing ? (
-          <SubmitButton className="btn-secondary btn-sm shrink-0" pendingLabel="Saving…">
-            Done
-          </SubmitButton>
         ) : (
-          <button
-            type="button"
-            onClick={() => setCollectionEditing(true)}
-            className="btn-secondary btn-sm shrink-0"
-          >
-            <PencilIcon width={15} height={15} />
-            Edit
-          </button>
+          <SaveIndicator status={saveStatus} onRetry={flush} />
         )}
       </div>
 
@@ -362,252 +433,94 @@ export function RosterEditor({
             )}
           </div>
         ) : (
-          <div className="space-y-3">
-            <ul className="list-group">
-              {[...attendanceOrder.last, ...attendanceOrder.rest].map((row, i) => {
-                const d = drafts[row.playerId]!;
-                // Group headings: last match's XI first, then everyone else.
-                const heading =
-                  attendanceOrder.last.length === 0
-                    ? null
-                    : i === 0
-                      ? `Played last match${lastMatchLabel ? ` · ${lastMatchLabel}` : ""}`
-                      : i === attendanceOrder.last.length
-                        ? "Other players"
-                        : null;
-                return (
-                  <Fragment key={row.playerId}>
-                  {heading ? (
-                    <li className="bg-black/[0.03] px-4 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-label-secondary">
-                      {heading}
-                    </li>
-                  ) : null}
-                  <li className="px-4 py-3">
-                    <label className="flex cursor-pointer items-center gap-3">
-                      <input
-                        type="checkbox"
-                        checked={d.present}
-                        onChange={(e) => togglePresent(row, e.target.checked)}
-                        className="h-[22px] w-[22px] shrink-0 cursor-pointer rounded-md border-black/15 text-ios-blue accent-ios-blue focus:ring-ios-blue"
-                      />
-                      <Avatar name={row.name} jerseyNumber={row.jerseyNumber} active={d.present} />
-                      <span className="min-w-0 flex-1">
-                        <span
-                          className={`block truncate text-[15px] font-medium ${
-                            d.present ? "" : "text-label-secondary"
-                          }`}
-                        >
-                          {row.name}
-                        </span>
-                        {row.jerseyNumber !== null ? (
-                          <span className="block text-[12px] text-label-secondary">
-                            #{row.jerseyNumber}
-                          </span>
-                        ) : null}
-                      </span>
-                    </label>
-                  </li>
-                  </Fragment>
-                );
-              })}
-              <li className="px-4 py-3">
-                <NewPlayerButton onCreated={handleNewPlayer} suggestedJersey={nextJersey} variant="row" />
-              </li>
-            </ul>
-          </div>
+          <SquadPicker
+            last={attendanceOrder.last}
+            rest={attendanceOrder.rest}
+            isPresent={(id) => drafts[id]!.present}
+            onToggle={togglePresent}
+            lastMatchLabel={lastMatchLabel}
+            onNewPlayer={handleNewPlayer}
+            suggestedJersey={nextJersey}
+          />
         )
-      ) : !collectionEditing ? (
-        <div className="space-y-3">
-          {present.length === 0 ? (
-            <p className="rounded-xl bg-black/[0.04] px-3.5 py-2.5 text-[13px] text-label-secondary">
-              No players marked yet — switch to Squad and select the XI first.
-            </p>
-          ) : (
-            <ul className="list-group">
-              {present.map((row) => {
-                return (
-                  <li key={row.playerId} className="list-row">
-                    <Avatar name={row.name} jerseyNumber={row.jerseyNumber} active />
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[15px] font-medium">{row.name}</span>
-                      {row.payableAmount !== row.defaultMatchFee ? (
-                        <span className="block text-[12px] font-medium text-ios-indigo">
-                          Due changed from {formatMoney(row.defaultMatchFee)}
-                        </span>
-                      ) : null}
-                      {row.paymentMode ? (
-                        <span className="block text-[12px] text-label-secondary">
-                          paid by {row.paymentMode === "UPI" ? "UPI" : "cash"}
-                          {row.collectedAt ? ` on ${formatDateSlash(row.collectedAt)}` : ""}
-                        </span>
-                      ) : null}
-                    </span>
-                    <span className="shrink-0 text-right">
-                      <span className="tnum block text-[14px] font-semibold">
-                        {formatMoney(row.collectedAmount)}
-                        <span className="font-normal text-label-tertiary">
-                          {" "}
-                          / {formatMoney(row.payableAmount)}
-                        </span>
-                      </span>
-                      <OutstandingBadge outstanding={row.outstanding} />
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </div>
+      ) : collectionOrder.length === 0 ? (
+        <p className="rounded-xl bg-black/[0.04] px-3.5 py-2.5 text-[13px] text-label-secondary">
+          No players marked present yet — switch to Squad and select the XI first.
+        </p>
       ) : (
-        <div className="space-y-3">
-          {collectionOrder.length === 0 ? (
-            <p className="rounded-xl bg-black/[0.04] px-3.5 py-2.5 text-[13px] text-label-secondary">
-              No players marked present yet — switch to Squad and select the XI first.
-            </p>
-          ) : (
-            <ul className="list-group">
-              {collectionOrder.map((row) => {
-                const d = drafts[row.playerId]!;
-                const pending = d.collected === "" || num(d.collected) <= 0;
-                const modeLabel = pending ? "Pending" : d.mode === "CASH" ? "Cash" : "UPI";
-                // Saved balance, moved by whatever is being typed in right now
-                // so the figure reflects this entry before it's saved.
-                const due = d.payable === "" ? row.defaultMatchFee : num(d.payable);
-                const dueChanged = due !== row.defaultMatchFee;
-                const outstanding = round2(
-                  row.outstanding +
-                    ((d.present ? due : 0) - (row.isPresent ? row.payableAmount : 0)) -
-                    (num(d.collected) - row.collectedAmount),
-                );
-                return (
-                  <li key={row.playerId} className="px-4 py-2.5">
-                    <div className="flex items-center gap-2.5">
-                      <Avatar name={row.name} jerseyNumber={row.jerseyNumber} active />
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[15px] font-medium">{row.name}</span>
-                        <span
-                          className={`tnum block text-[12px] ${
-                            outstanding > 0 ? "text-ios-orange" : "text-[#248A3D]"
-                          }`}
-                        >
-                          {outstanding < 0
-                            ? `${formatMoney(-outstanding)} credit`
-                            : `${formatMoney(outstanding)} outstanding`}
-                        </span>
-                      </span>
-                      <input
-                        type="number"
-                        inputMode="decimal"
-                        min={0}
-                        step="1"
-                        placeholder="0"
-                        aria-label={`Collected from ${row.name}`}
-                        value={d.collected}
-                        onChange={(e) => {
-                          const collected = e.target.value;
-                          // Suggest UPI the moment an amount is entered, but only
-                          // if no mode has been picked yet — don't clobber Cash.
-                          const mode = d.mode === "" && num(collected) > 0 ? "UPI" : d.mode;
-                          update(row.playerId, { collected, mode });
-                        }}
-                        className="input w-[4.75rem] shrink-0 px-2 py-1.5 text-right text-[16px] tnum"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => toggleMode(row.playerId)}
-                        className={`btn btn-sm w-[70px] shrink-0 ${
-                          pending
-                            ? "bg-black/[0.05] text-label-tertiary"
-                            : d.mode === "CASH"
-                              ? "bg-ios-teal/12 text-ios-teal"
-                              : "bg-ios-blue/12 text-ios-blue"
-                        }`}
-                      >
-                        {modeLabel}
-                      </button>
-                    </div>
-                    {/* Due for this match — defaults to the player's fee, but can be
-                        lowered (didn't bat or bowl) or raised (paying for a friend). */}
-                    <div className="mt-1.5 flex items-center gap-2 pl-[46px]">
-                      <label
-                        htmlFor={`due-${row.playerId}`}
-                        className="shrink-0 whitespace-nowrap text-[12px] font-medium text-label-secondary"
-                      >
-                        Due ₹
-                      </label>
-                      <input
-                        id={`due-${row.playerId}`}
-                        type="number"
-                        inputMode="decimal"
-                        min={0}
-                        step="1"
-                        placeholder={String(row.defaultMatchFee)}
-                        aria-label={`Due from ${row.name}`}
-                        value={d.payable}
-                        onChange={(e) => update(row.playerId, { payable: e.target.value })}
-                        className={`input w-[4.25rem] shrink-0 px-2 py-1 text-right text-[14px] tnum ${
-                          dueChanged ? "text-ios-indigo" : ""
-                        }`}
-                      />
-                      {due !== 0 ? (
-                        <button
-                          type="button"
-                          onClick={() => update(row.playerId, { payable: "0" })}
-                          className="btn btn-sm shrink-0 whitespace-nowrap bg-black/[0.05] px-2.5 text-[12px] text-label-secondary"
-                        >
-                          No fee
-                        </button>
-                      ) : null}
-                      {dueChanged ? (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            update(row.playerId, { payable: String(row.defaultMatchFee) })
-                          }
-                          className="btn btn-sm shrink-0 whitespace-nowrap px-1.5 text-[12px] text-ios-blue"
-                        >
-                          Reset
-                        </button>
-                      ) : null}
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </div>
+        <CollectionEditor
+          rows={collectionOrder}
+          drafts={drafts}
+          update={updateCollection}
+          requestedFilter={requestedFilter}
+          matchLabel={matchLabel}
+        />
       )}
 
-      {editingSomething ? (
-        <>
-          <div className="card grid grid-cols-3 divide-x divide-separator/70">
-            <div className="px-2 py-3 text-center">
-              <p className="text-[11px] font-semibold uppercase text-label-secondary">Playing</p>
-              <p className="tnum mt-0.5 text-[16px] font-bold">{totals.playing}</p>
-            </div>
-            <div className="px-2 py-3 text-center">
-              <p className="text-[11px] font-semibold uppercase text-label-secondary">Collected</p>
-              <p className="tnum mt-0.5 text-[16px] font-bold">{formatMoney(totals.collected)}</p>
-            </div>
-            <div className="px-2 py-3 text-center">
-              <p className="text-[11px] font-semibold uppercase text-label-secondary">Pending</p>
-              <p
-                className={`tnum mt-0.5 text-[16px] font-bold ${
-                  totals.pending > 0 ? "text-ios-orange" : "text-ios-green"
-                }`}
-              >
-                {formatMoney(totals.pending)}
-              </p>
-            </div>
-          </div>
+      {/* A failed save must not be missable, however far down the list you are. */}
+      {activeTab === "collection" && saveStatus === "error" ? (
+        <div
+          role="alert"
+          className="fixed inset-x-0 bottom-[calc(5rem+var(--safe-bottom))] z-40 flex justify-center px-4 sm:bottom-6"
+        >
+          <span className="flex items-center gap-3 rounded-full bg-ios-red py-2 pl-4 pr-2 text-[13px] font-semibold text-white shadow-float">
+            Couldn&apos;t save — check your connection
+            <button
+              type="button"
+              onClick={flush}
+              className="rounded-full bg-white/25 px-3 py-1 active:opacity-60"
+            >
+              Retry
+            </button>
+          </span>
+        </div>
+      ) : toast ? (
+        <div
+          role="status"
+          className="pointer-events-none fixed inset-x-0 bottom-[calc(5rem+var(--safe-bottom))] z-40 flex justify-center px-4 sm:bottom-6"
+        >
+          <span className="glass whitespace-nowrap rounded-full px-4 py-2 text-[13px] font-semibold shadow-float">
+            ✓ {toast}
+          </span>
+        </div>
+      ) : null}
 
+      {squadEditing ? (
+        <>
           <FormMessage state={state} />
 
-          <SubmitButton className="btn-primary w-full">
-            {activeTab === "collection" ? "Save collection" : "Save squad"}
-          </SubmitButton>
+          {/* Kept in view above the tab bar, so saving never needs a scroll
+              past the whole grid. */}
+          <div className="sticky bottom-[calc(4rem+var(--safe-bottom))] z-30 sm:bottom-4">
+            <SubmitButton className="btn-primary w-full shadow-float">Save squad</SubmitButton>
+          </div>
         </>
       ) : null}
     </form>
+  );
+}
+
+/** Collection has no Save button — this says where things stand instead. */
+function SaveIndicator({ status, onRetry }: { status: SaveStatus; onRetry: () => void }) {
+  if (status === "error") {
+    return (
+      <button
+        type="button"
+        onClick={onRetry}
+        className="btn btn-sm shrink-0 bg-ios-red/10 px-3 text-[13px] text-ios-red"
+      >
+        Not saved · Retry
+      </button>
+    );
+  }
+  return (
+    <span
+      className={`shrink-0 px-2 text-[13px] font-semibold ${
+        status === "saving" ? "text-label-secondary" : "text-[#248A3D]"
+      }`}
+      aria-live="polite"
+    >
+      {status === "saving" ? "Saving…" : "✓ Saved"}
+    </span>
   );
 }
